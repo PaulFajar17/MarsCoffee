@@ -1,0 +1,98 @@
+@import "tailwindcss";
+
+:root,
+[data-theme="light"] {
+  --mars-terracotta: #B4492D;
+  --mars-caramel: #E89B6C;
+  --mars-cream: #F3E9E4;
+  --mars-roast: #2B1A1F;
+  --mars-sage: #7BA7A0;
+
+  --bg-app: #F3E9E4;
+  --bg-solid: #FFFFFF;
+  --bg-solid-muted: #FAF5F2;
+  --border-solid: #E2D4CC;
+  --text-primary: #2B1A1F;
+  --text-secondary: #685157;
+
+  --glass-bg: rgba(255, 250, 247, 0.72);
+  --glass-border: rgba(255, 255, 255, 0.65);
+  --glass-shadow: 0 12px 36px -8px rgba(43, 26, 31, 0.14);
+}
+
+[data-theme="dark"] {
+  --mars-terracotta: #B4492D;
+  --mars-caramel: #E89B6C;
+  --mars-cream: #F3E9E4;
+  --mars-roast: #2B1A1F;
+  --mars-sage: #7BA7A0;
+
+  --bg-app: #190F12;
+  --bg-solid: #24161A;
+  --bg-solid-muted: #2B1A1F;
+  --border-solid: #3F2930;
+  --text-primary: #F3E9E4;
+  --text-secondary: #C8B5AE;
+
+  --glass-bg: rgba(43, 26, 31, 0.74);
+  --glass-border: rgba(232, 155, 108, 0.22);
+  --glass-shadow: 0 14px 40px -10px rgba(0, 0, 0, 0.55);
+}
+
+body {
+  background-color: var(--bg-app);
+  background-image:
+    radial-gradient(circle at 8% 10%, rgba(180, 73, 45, 0.12), transparent 36%),
+    radial-gradient(circle at 92% 18%, rgba(123, 167, 160, 0.14), transparent 38%),
+    radial-gradient(circle at 75% 88%, rgba(232, 155, 108, 0.14), transparent 42%);
+  background-attachment: fixed;
+  color: var(--text-primary);
+  font-family: var(--font-plus-jakarta), system-ui, -apple-system, sans-serif;
+}
+
+/* Liquid Glass: khusus navigasi, kartu shift aktif, dan popup/modal */
+.glass-nav {
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px) saturate(1.45);
+  -webkit-backdrop-filter: blur(20px) saturate(1.45);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+
+.glass-hero {
+  background: linear-gradient(
+    135deg,
+    rgba(180, 73, 45, 0.16) 0%,
+    var(--glass-bg) 52%,
+    rgba(123, 167, 160, 0.15) 100%
+  );
+  backdrop-filter: blur(22px) saturate(1.5);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+
+.glass-modal {
+  background: var(--glass-bg);
+  backdrop-filter: blur(24px) saturate(1.55);
+  -webkit-backdrop-filter: blur(24px) saturate(1.55);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 24px 60px -12px rgba(20, 10, 14, 0.45);
+}
+
+/* Tabel, grid, dan daftar dibuat solid */
+.solid-surface {
+  background-color: var(--bg-solid);
+  border: 1px solid var(--border-solid);
+  color: var(--text-primary);
+}
+
+.solid-muted {
+  background-color: var(--bg-solid-muted);
+  border: 1px solid var(--border-solid);
+  color: var(--text-primary);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
