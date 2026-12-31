@@ -257,7 +257,7 @@ export default function JadwalPage() {
             <span
               className={`px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase ${
                 schedule.status === 'published'
-                  ? 'bg-[var(--accent-sage)]/25 text-[#2B1A1F] dark:text-[#F3E9E4]'
+                  ? 'bg-[var(--accent-sage)]/25 text-[var(--text-primary)]'
                   : 'bg-[var(--accent-gold)]/30 text-[var(--text-primary)]'
               }`}
             >
@@ -711,7 +711,7 @@ export default function JadwalPage() {
       {/* MODAL 1: Pilih Shift Sel Manual (Liquid Glass) */}
       {editingCell && (
         <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
-          <div className="glass-modal rounded-3xl w-full max-w-md p-5 space-y-4">
+          <div className="glass-modal animate-dropdown w-full max-w-md p-5 space-y-4">
             <div>
               <h3 className="font-extrabold text-base">
                 Pilih Shift —{' '}
@@ -796,7 +796,7 @@ export default function JadwalPage() {
       {/* MODAL 2: 3 Rekomendasi Mingguan (Liquid Glass) */}
       {recommendations && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3 sm:p-6">
-          <div className="glass-modal rounded-3xl w-full max-w-4xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 space-y-4">
+          <div className="glass-modal animate-dropdown w-full max-w-4xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 className="text-lg font-extrabold flex items-center gap-2">
@@ -935,7 +935,7 @@ export default function JadwalPage() {
       {/* MODAL 3: Dampak Swap sebelum disimpan (Liquid Glass) */}
       {swapPreview && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="glass-modal rounded-3xl w-full max-w-lg p-5 space-y-4">
+          <div className="glass-modal animate-dropdown w-full max-w-lg p-5 space-y-4">
             <h3 className="text-lg font-extrabold flex items-center gap-2">
               <ArrowLeftRight className="w-4 h-4 text-[var(--text-primary)]" /> Pratinjau Dampak Swap
             </h3>
@@ -1013,7 +1013,7 @@ export default function JadwalPage() {
       {/* MODAL 4: Riwayat Perubahan (Liquid Glass) */}
       {showHistory && (
         <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
-          <div className="glass-modal rounded-3xl w-full max-w-lg max-h-[80vh] overflow-y-auto p-5 space-y-4">
+          <div className="glass-modal animate-dropdown w-full max-w-lg max-h-[80vh] overflow-y-auto p-5 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="font-extrabold text-base">Riwayat Perubahan Minggu Ini</h3>
               <button
@@ -1055,7 +1055,7 @@ export default function JadwalPage() {
         <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
           <form
             onSubmit={handleSaveTemplateSubmit}
-            className="glass-modal rounded-3xl w-full max-w-md p-5 space-y-4"
+            className="glass-modal animate-dropdown w-full max-w-md p-5 space-y-4"
           >
             <h3 className="font-extrabold text-base">Simpan Jadwal sebagai Template</h3>
             <div className="space-y-3">

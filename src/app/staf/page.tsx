@@ -113,7 +113,7 @@ export default function StafDanKodePage() {
             type="button"
             onClick={() => setTab('staf')}
             className={`px-4 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
-              tab === 'staf' ? 'bg-[#B4492D] text-white' : 'opacity-75'
+              tab === 'staf' ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]' : 'opacity-75'
             }`}
           >
             Daftar Staf
@@ -122,7 +122,7 @@ export default function StafDanKodePage() {
             type="button"
             onClick={() => setTab('kode')}
             className={`px-4 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
-              tab === 'kode' ? 'bg-[#B4492D] text-white' : 'opacity-75'
+              tab === 'kode' ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]' : 'opacity-75'
             }`}
           >
             Kode Shift & Aturan
@@ -132,7 +132,7 @@ export default function StafDanKodePage() {
               type="button"
               onClick={() => setTab('akses')}
               className={`px-4 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
-                tab === 'akses' ? 'bg-[#B4492D] text-white' : 'opacity-75'
+                tab === 'akses' ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]' : 'opacity-75'
               }`}
             >
               Hak Akses Modul
@@ -142,7 +142,7 @@ export default function StafDanKodePage() {
       </div>
 
       {savedNotice && (
-        <div className="solid-surface rounded-2xl px-4 py-2.5 text-xs font-bold text-[#7BA7A0]">
+        <div className="solid-surface rounded-2xl px-4 py-2.5 text-xs font-bold text-[var(--accent-sage)]">
           {savedNotice}
         </div>
       )}
@@ -158,7 +158,7 @@ export default function StafDanKodePage() {
               <button
                 type="button"
                 onClick={openNewStaff}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#B4492D] text-[#F3E9E4] text-xs font-bold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] text-xs font-bold cursor-pointer"
               >
                 <UserPlus className="w-4 h-4" /> Tambah Staf
               </button>
@@ -198,7 +198,7 @@ export default function StafDanKodePage() {
                     <td className="py-3 px-2 font-semibold">
                       {s.position}{' '}
                       {s.isLeader && (
-                        <span className="ml-1 inline-flex items-center gap-0.5 text-[10px] px-2 py-0.5 rounded-full bg-[#B4492D]/15 text-[#B4492D]">
+                        <span className="ml-1 inline-flex items-center gap-0.5 text-[10px] px-2 py-0.5 rounded-full bg-[var(--accent-highlight)] text-[var(--text-primary)]">
                           <Shield className="w-2.5 h-2.5" /> Leader
                         </span>
                       )}
@@ -211,7 +211,7 @@ export default function StafDanKodePage() {
                       <span
                         className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
                           s.isActive
-                            ? 'bg-[#7BA7A0]/20 text-[#2B1A1F] dark:text-[#F3E9E4]'
+                            ? 'bg-[var(--accent-sage)]/20 text-[var(--text-primary)]'
                             : 'bg-neutral-500/20'
                         }`}
                       >
@@ -223,7 +223,7 @@ export default function StafDanKodePage() {
                         <button
                           type="button"
                           onClick={() => setEditingStaff(s)}
-                          className="p-2 rounded-xl solid-muted hover:border-[#B4492D] cursor-pointer"
+                          className="p-2 rounded-xl solid-muted hover:border-[var(--accent-primary)] cursor-pointer"
                           title="Ubah staf"
                         >
                           <Pencil className="w-3.5 h-3.5" />
@@ -231,7 +231,7 @@ export default function StafDanKodePage() {
                         <button
                           type="button"
                           onClick={() => toggleStaffActive(s.id)}
-                          className="p-2 rounded-xl solid-muted hover:border-[#B4492D] cursor-pointer"
+                          className="p-2 rounded-xl solid-muted hover:border-[var(--accent-primary)] cursor-pointer"
                           title={s.isActive ? 'Nonaktifkan staf' : 'Aktifkan kembali'}
                         >
                           <Power className="w-3.5 h-3.5" />
@@ -249,7 +249,7 @@ export default function StafDanKodePage() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="font-bold text-base flex items-center gap-2">
-                <Lock className="w-4 h-4 text-[#B4492D]" /> Matriks Hak Akses Mars Hub
+                <Lock className="w-4 h-4 text-[var(--text-primary)]" /> Matriks Hak Akses Mars Hub
               </h2>
               <p className="text-xs opacity-70">
                 Ubah izin modul untuk Captain Bar, Head Chef, dan Staf secara langsung. Staf otomatis dibatasi pada divisinya masing-masing.
@@ -291,7 +291,7 @@ export default function StafDanKodePage() {
                                 `Hak akses "${mod.label}" untuk ${roleLabelId(role)} diperbarui.`,
                               );
                             }}
-                            className="w-4 h-4 accent-[#B4492D] cursor-pointer"
+                            className="w-4 h-4 accent-[var(--accent-primary)] cursor-pointer"
                           />
                         </td>
                       );
@@ -402,7 +402,7 @@ export default function StafDanKodePage() {
                       sortOrder: sortedCodes.length + 1,
                     })
                   }
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#B4492D] text-white text-xs font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] text-xs font-bold cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" /> Tambah Kode
                 </button>
@@ -461,7 +461,7 @@ export default function StafDanKodePage() {
                           <button
                             type="button"
                             onClick={() => setEditingCode({ ...c, sessions: [...c.sessions] })}
-                            className="p-2 rounded-xl solid-muted hover:border-[#B4492D] cursor-pointer"
+                            className="p-2 rounded-xl solid-muted hover:border-[var(--accent-primary)] cursor-pointer"
                           >
                             <Pencil className="w-3.5 h-3.5" />
                           </button>
@@ -481,7 +481,7 @@ export default function StafDanKodePage() {
         <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
           <form
             onSubmit={handleSaveStaff}
-            className="glass-modal rounded-3xl w-full max-w-md p-5 space-y-4"
+            className="glass-modal animate-dropdown w-full max-w-md p-5 space-y-4"
           >
             <h3 className="font-extrabold text-lg">
               {editingStaff.id ? 'Ubah Data Staf' : 'Tambah Staf Baru'}
@@ -598,7 +598,7 @@ export default function StafDanKodePage() {
               </button>
               <button
                 type="submit"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#B4492D] text-white text-xs font-bold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] text-xs font-bold cursor-pointer"
               >
                 <Save className="w-3.5 h-3.5" /> Simpan
               </button>
@@ -612,7 +612,7 @@ export default function StafDanKodePage() {
         <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
           <form
             onSubmit={handleSaveCode}
-            className="glass-modal rounded-3xl w-full max-w-md p-5 space-y-4"
+            className="glass-modal animate-dropdown w-full max-w-md p-5 space-y-4"
           >
             <h3 className="font-extrabold text-lg">Atur Kode Shift {editingCode.code}</h3>
             <div className="grid grid-cols-2 gap-2">
@@ -682,7 +682,7 @@ export default function StafDanKodePage() {
                       sessions: [...editingCode.sessions, { start: '19:00', end: '23:00' }],
                     })
                   }
-                  className="text-xs font-bold text-[#B4492D] cursor-pointer"
+                  className="text-xs font-bold text-[var(--text-primary)] cursor-pointer"
                 >
                   + Tambah Sesi ke-2 (Split)
                 </button>
@@ -738,7 +738,7 @@ export default function StafDanKodePage() {
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 rounded-xl bg-[#B4492D] text-white text-xs font-bold cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] text-xs font-bold cursor-pointer"
               >
                 Simpan Kode
               </button>

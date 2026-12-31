@@ -24,6 +24,7 @@ import {
   getMondayOfWeek,
 } from '@/lib/timezone';
 import { OrbitTimeline } from '@/components/OrbitTimeline';
+import { MarsFullLogo } from '@/components/MarsLogo';
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -34,6 +35,7 @@ function getInitials(name: string): string {
 
 export default function MarsHubPortalPage() {
   const {
+    hydrated,
     currentUser,
     activeSpace,
     setActiveSpace,
@@ -153,6 +155,7 @@ export default function MarsHubPortalPage() {
       {/* Header Sambutan */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
+          <MarsFullLogo className="h-7 sm:h-8 w-auto mb-2" />
           <p className="label-text font-semibold text-[var(--text-secondary)]">
             {formatDayFullId(nowParts.dateStr)}, {formatDateFullId(nowParts.dateStr)} ·{' '}
             <span className="tabular-nums font-bold text-[var(--text-primary)]">
@@ -247,7 +250,11 @@ export default function MarsHubPortalPage() {
                       Bertugas
                     </p>
                     <p className="text-lg font-extrabold tabular-nums text-[var(--text-primary)]">
-                      {space.onDutyCount}
+                      {hydrated ? (
+                        space.onDutyCount
+                      ) : (
+                        <span className="inline-block h-6 w-8 rounded-md skeleton-block align-middle" />
+                      )}
                     </p>
                   </div>
                   <div className="solid-muted rounded-xl p-2.5">
@@ -255,7 +262,11 @@ export default function MarsHubPortalPage() {
                       Stok Menipis
                     </p>
                     <p className="text-lg font-extrabold tabular-nums text-[var(--text-primary)]">
-                      {space.lowStock}
+                      {hydrated ? (
+                        space.lowStock
+                      ) : (
+                        <span className="inline-block h-6 w-8 rounded-md skeleton-block align-middle" />
+                      )}
                     </p>
                   </div>
                   <div className="solid-muted rounded-xl p-2.5">
@@ -263,7 +274,11 @@ export default function MarsHubPortalPage() {
                       Perlu Beli
                     </p>
                     <p className="text-lg font-extrabold tabular-nums text-[var(--text-primary)]">
-                      {space.toBuy}
+                      {hydrated ? (
+                        space.toBuy
+                      ) : (
+                        <span className="inline-block h-6 w-8 rounded-md skeleton-block align-middle" />
+                      )}
                     </p>
                   </div>
                 </div>

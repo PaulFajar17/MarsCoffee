@@ -2,13 +2,14 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Coffee, KeyRound, ShieldCheck, UserCheck } from 'lucide-react';
+import { KeyRound, Moon, ShieldCheck, Sun, UserCheck } from 'lucide-react';
 import { roleLabelId, useMarsStore } from '@/lib/mars-store';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/client';
+import { MarsFullLogo } from '@/components/MarsLogo';
 
 export default function LoginPage() {
   const router = useRouter();
-  const { allAccounts, setCurrentUserId } = useMarsStore();
+  const { allAccounts, setCurrentUserId, theme, toggleTheme } = useMarsStore();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
@@ -42,25 +43,41 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen flex items-center justify-center p-4">
       <div className="w-full max-w-2xl space-y-5">
-        <div className="glass-hero rounded-3xl p-6 sm:p-8 text-center">
-          <div className="w-14 h-14 rounded-2xl bg-[#B4492D] text-[#F3E9E4] flex items-center justify-center mx-auto shadow-lg mb-3">
-            <Coffee className="w-7 h-7" />
+        <div className="glass-card p-6 sm:p-8 text-center relative">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label="Ganti tema"
+            className="absolute top-4 right-4 w-9 h-9 rounded-full solid-surface flex items-center justify-center cursor-pointer hover:opacity-90 transition"
+          >
+            {theme === 'light' ? (
+              <Moon className="w-4 h-4 text-[var(--text-primary)]" />
+            ) : (
+              <Sun className="w-4 h-4 text-[var(--accent-gold)]" />
+            )}
+          </button>
+
+          <div className="flex justify-center mb-3">
+            <MarsFullLogo className="h-10 sm:h-12 w-auto" />
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">Mars Hub</h1>
-          <p className="text-sm opacity-75 mt-1">
-            Portal Jadwal Shift, Stok Opname, dan Gudang & Belanja · Mars Coffee
+          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--text-primary)]">
+            Mars Hub
+          </h1>
+          <p className="text-sm text-[var(--text-secondary)] mt-1">
+            Portal Jadwal Shift, Stok Opname, dan Gudang &amp; Belanja · Mars Coffee
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Masuk Cepat sesuai Peran */}
-          <div className="solid-surface rounded-3xl p-5 space-y-3">
-            <div className="flex items-center gap-2 text-sm font-extrabold">
-              <UserCheck className="w-4 h-4 text-[#B4492D]" />
+          <div className="solid-surface rounded-[18px] p-5 space-y-3">
+            <div className="flex items-center gap-2 text-sm font-extrabold text-[var(--text-primary)]">
+              <UserCheck className="w-4 h-4 text-[var(--accent-sage)]" />
               Masuk Cepat (Simulasi Peran)
             </div>
-            <p className="text-xs opacity-70">
-              Pilih peran untuk membuka Portal Mars Hub sesuai hak akses Admin, Captain Bar, Head Chef, atau Staf.
+            <p className="text-xs text-[var(--text-secondary)]">
+              Pilih peran untuk membuka Portal Mars Hub sesuai hak akses Admin, Captain Bar, Head
+              Chef, atau Staf.
             </p>
             <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
               {allAccounts
@@ -70,23 +87,25 @@ export default function LoginPage() {
                     key={s.id}
                     type="button"
                     onClick={() => handleDemoSelect(s.id)}
-                    className="w-full text-left solid-muted hover:border-[#B4492D] rounded-2xl p-3 flex items-center justify-between transition cursor-pointer"
+                    className="w-full text-left solid-muted hover:border-[var(--accent-primary)] rounded-2xl p-3 flex items-center justify-between transition cursor-pointer"
                   >
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex items-center gap-2.5 min-w-0">
                       <span
-                        className="w-3 h-3 rounded-full"
+                        className="w-3 h-3 rounded-full shrink-0"
                         style={{ backgroundColor: s.badgeColor }}
                       />
-                      <div>
-                        <p className="text-xs font-bold">{s.fullName}</p>
-                        <p className="text-[11px] opacity-70">
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-[var(--text-primary)] truncate">
+                          {s.fullName}
+                        </p>
+                        <p className="text-[11px] text-[var(--text-secondary)] truncate">
                           {s.appRole === 'admin'
                             ? 'Semua Modul & Hak Akses'
                             : `${s.position} · ${s.division === 'bar' ? 'Bar' : 'Kitchen'}`}
                         </p>
                       </div>
                     </div>
-                    <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#B4492D]/15 text-[#B4492D]">
+                    <span className="shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full bg-[var(--accent-highlight)] text-[var(--text-primary)]">
                       {roleLabelId(s.appRole)}
                     </span>
                   </button>
@@ -95,10 +114,10 @@ export default function LoginPage() {
           </div>
 
           {/* Login Supabase Auth */}
-          <form onSubmit={handleSupabaseLogin} className="solid-surface rounded-3xl p-5 space-y-4">
+          <form onSubmit={handleSupabaseLogin} className="solid-surface rounded-[18px] p-5 space-y-4">
             <div className="flex items-center justify-between">
-              <span className="flex items-center gap-2 text-sm font-extrabold">
-                <KeyRound className="w-4 h-4 text-[#7BA7A0]" />
+              <span className="flex items-center gap-2 text-sm font-extrabold text-[var(--text-primary)]">
+                <KeyRound className="w-4 h-4 text-[var(--accent-sage)]" />
                 Login Akun Supabase
               </span>
               <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full solid-muted">
@@ -114,7 +133,7 @@ export default function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="admin@marscoffee.id"
-                  className="w-full solid-muted rounded-xl px-3 py-2 text-sm outline-none focus:border-[#B4492D]"
+                  className="w-full solid-muted rounded-xl px-3 py-2 text-sm outline-none focus:border-[var(--accent-primary)]"
                 />
               </div>
               <div>
@@ -124,13 +143,13 @@ export default function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full solid-muted rounded-xl px-3 py-2 text-sm outline-none focus:border-[#B4492D]"
+                  className="w-full solid-muted rounded-xl px-3 py-2 text-sm outline-none focus:border-[var(--accent-primary)]"
                 />
               </div>
             </div>
 
             {statusMsg && (
-              <p className="text-xs font-semibold text-[#B4492D] bg-[#B4492D]/10 rounded-xl p-2.5">
+              <p className="text-xs font-semibold text-[var(--text-primary)] bg-[var(--accent-highlight)] rounded-xl p-2.5">
                 {statusMsg}
               </p>
             )}
@@ -138,15 +157,16 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-2.5 rounded-xl bg-[#B4492D] text-[#F3E9E4] text-sm font-bold hover:opacity-95 disabled:opacity-60 cursor-pointer"
+              className="w-full py-2.5 rounded-xl bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] text-sm font-bold hover:opacity-95 disabled:opacity-60 cursor-pointer"
             >
               {loading ? 'Memproses...' : 'Masuk dengan Supabase'}
             </button>
 
-            <div className="flex items-start gap-2 text-[11px] opacity-70 pt-1">
-              <ShieldCheck className="w-4 h-4 shrink-0 text-[#7BA7A0]" />
+            <div className="flex items-start gap-2 text-[11px] text-[var(--text-secondary)] pt-1">
+              <ShieldCheck className="w-4 h-4 shrink-0 text-[var(--accent-sage)]" />
               <span>
-                Row Level Security aktif: staf hanya melihat modul & divisi sesuai hak aksesnya, serta transaksi stok bersifat append-only.
+                Row Level Security aktif: staf hanya melihat modul &amp; divisi sesuai hak aksesnya,
+                serta transaksi stok bersifat append-only.
               </span>
             </div>
           </form>

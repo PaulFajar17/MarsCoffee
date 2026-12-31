@@ -44,6 +44,7 @@ interface PersistedState {
 }
 
 interface MarsStoreContextValue extends PersistedState {
+  hydrated: boolean;
   todayWib: string;
   currentUser: StaffMember;
   allAccounts: StaffMember[];
@@ -930,6 +931,7 @@ export function MarsStoreProvider({ children }: { children: React.ReactNode }) {
 
   const value: MarsStoreContextValue = {
     ...state,
+    hydrated,
     todayWib,
     currentUser,
     allAccounts,

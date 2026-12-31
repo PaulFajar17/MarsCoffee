@@ -838,7 +838,7 @@ export default function StokOpnamePage() {
                             className={`text-xs font-extrabold px-2.5 py-1 rounded-full tabular-nums ${
                               liveDiff < 0
                                 ? 'bg-[var(--accent-highlight)] text-[var(--text-primary)]'
-                                : 'bg-[var(--accent-sage)]/20 text-[#2B1A1F] dark:text-[#F3E9E4]'
+                                : 'bg-[var(--accent-sage)]/20 text-[var(--text-primary)]'
                             }`}
                           >
                             Selisih: {liveDiff > 0 ? `+${liveDiff}` : liveDiff}
@@ -1054,8 +1054,8 @@ export default function StokOpnamePage() {
                               tx.approvalStatus === 'approved'
                                 ? 'bg-[var(--accent-sage)]/20'
                                 : tx.approvalStatus === 'pending'
-                                  ? 'bg-[#E89B6C]/30'
-                                  : 'bg-[#B4492D]/20 text-[var(--text-primary)]'
+                                  ? 'bg-[var(--accent-gold)]/25'
+                                  : 'bg-[var(--accent-highlight)] text-[var(--text-primary)]'
                             }`}
                           >
                             {tx.approvalStatus}
@@ -1143,7 +1143,7 @@ export default function StokOpnamePage() {
         <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
           <form
             onSubmit={handleTxSubmit}
-            className="glass-modal rounded-3xl w-full max-w-md p-5 space-y-4"
+            className="glass-modal animate-dropdown w-full max-w-md p-5 space-y-4"
           >
             <div className="flex items-start justify-between">
               <div>
@@ -1257,7 +1257,7 @@ export default function StokOpnamePage() {
                   type="checkbox"
                   checked={txAllowNeg}
                   onChange={(e) => setTxAllowNeg(e.target.checked)}
-                  className="mt-0.5 accent-[#B4492D]"
+                  className="mt-0.5 accent-[var(--accent-primary)]"
                 />
                 <span>
                   Saya mengonfirmasi stok boleh menjadi minus dan telah menulis alasannya di atas.
@@ -1295,7 +1295,7 @@ export default function StokOpnamePage() {
         <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
           <form
             onSubmit={handleClosePeriod}
-            className="glass-modal rounded-3xl w-full max-w-md p-5 space-y-4"
+            className="glass-modal animate-dropdown w-full max-w-md p-5 space-y-4"
           >
             <h3 className="font-extrabold text-lg">Tutup {activePeriod.name}</h3>
             <p className="text-xs opacity-80">
@@ -1335,7 +1335,7 @@ export default function StokOpnamePage() {
         <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
           <form
             onSubmit={handleSaveItem}
-            className="glass-modal rounded-3xl w-full max-w-md p-5 space-y-3.5"
+            className="glass-modal animate-dropdown w-full max-w-md p-5 space-y-3.5"
           >
             <h3 className="font-extrabold text-lg">
               {editingItem.id ? 'Atur Barang & Batas Minimum' : 'Tambah Barang Baru'}

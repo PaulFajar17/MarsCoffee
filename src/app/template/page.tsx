@@ -122,7 +122,7 @@ export default function TemplatePage() {
             <button
               type="button"
               onClick={() => openEditor()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#B4492D] text-[#F3E9E4] text-xs font-bold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] text-xs font-bold cursor-pointer"
             >
               <Plus className="w-4 h-4" /> Buat Template
             </button>
@@ -131,7 +131,7 @@ export default function TemplatePage() {
       </div>
 
       {feedback && (
-        <div className="solid-surface rounded-2xl px-4 py-3 text-xs font-bold text-[#7BA7A0] flex items-center gap-2">
+        <div className="solid-surface rounded-2xl px-4 py-3 text-xs font-bold text-[var(--accent-sage)] flex items-center gap-2">
           <Check className="w-4 h-4" /> {feedback}
         </div>
       )}
@@ -143,13 +143,13 @@ export default function TemplatePage() {
             <div className="flex items-start justify-between gap-2">
               <div>
                 <div className="flex items-center gap-2">
-                  <LayoutTemplate className="w-4 h-4 text-[#B4492D]" />
+                  <LayoutTemplate className="w-4 h-4 text-[var(--text-primary)]" />
                   <h3 className="font-bold text-base">{tpl.name}</h3>
                 </div>
                 <p className="text-xs opacity-70 mt-1">{tpl.description}</p>
               </div>
               {tpl.isDefault && (
-                <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#7BA7A0]/20 text-[#2B1A1F] dark:text-[#F3E9E4]">
+                <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-[var(--accent-sage)]/20 text-[var(--text-primary)]">
                   Bawaan
                 </span>
               )}
@@ -205,14 +205,14 @@ export default function TemplatePage() {
                 <button
                   type="button"
                   onClick={() => handleApplyTemplate(tpl.id)}
-                  className="flex-1 py-2 px-3 rounded-xl bg-[#B4492D] text-[#F3E9E4] text-xs font-bold cursor-pointer"
+                  className="flex-1 py-2 px-3 rounded-xl bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] text-xs font-bold cursor-pointer"
                 >
                   Pakai ke Minggu Depan
                 </button>
                 <button
                   type="button"
                   onClick={() => openEditor(tpl)}
-                  className="p-2 rounded-xl solid-muted hover:border-[#B4492D] cursor-pointer"
+                  className="p-2 rounded-xl solid-muted hover:border-[var(--accent-primary)] cursor-pointer"
                   title="Ubah template"
                 >
                   <Pencil className="w-4 h-4" />
@@ -240,7 +240,7 @@ export default function TemplatePage() {
         <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-3 sm:p-6">
           <form
             onSubmit={handleSaveEditor}
-            className="glass-modal rounded-3xl w-full max-w-3xl max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-4"
+            className="glass-modal animate-dropdown w-full max-w-3xl max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-4"
           >
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-extrabold">
@@ -329,7 +329,7 @@ export default function TemplatePage() {
               </button>
               <button
                 type="submit"
-                className="px-5 py-2 rounded-xl bg-[#B4492D] text-[#F3E9E4] text-xs font-bold cursor-pointer"
+                className="px-5 py-2 rounded-xl bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] text-xs font-bold cursor-pointer"
               >
                 Simpan Template
               </button>

@@ -84,7 +84,7 @@ export default function LiburPage() {
           className="lg:col-span-5 solid-surface rounded-3xl p-5 space-y-4 h-fit"
         >
           <div className="flex items-center gap-2 font-bold text-base">
-            <CalendarOff className="w-4 h-4 text-[#B4492D]" />
+            <CalendarOff className="w-4 h-4 text-[var(--text-primary)]" />
             Ajukan Tanggal Libur
           </div>
 
@@ -132,7 +132,7 @@ export default function LiburPage() {
 
           {liveCollisions.length > 0 && (
             <div className="rounded-2xl p-3 bg-[#E89B6C]/20 border border-[#E89B6C] text-xs font-semibold flex items-start gap-2">
-              <AlertTriangle className="w-4 h-4 shrink-0 text-[#B4492D] mt-0.5" />
+              <AlertTriangle className="w-4 h-4 shrink-0 text-[var(--text-primary)] mt-0.5" />
               <span>
                 Peringatan tabrakan: sudah ada pengajuan dari{' '}
                 <strong>
@@ -152,7 +152,7 @@ export default function LiburPage() {
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="Contoh: Acara keluarga, kontrol kesehatan, keperluan kuliah..."
-              className="w-full solid-muted rounded-xl px-3 py-2 text-sm outline-none focus:border-[#B4492D]"
+              className="w-full solid-muted rounded-xl px-3 py-2 text-sm outline-none focus:border-[var(--accent-primary)]"
             />
           </div>
 
@@ -160,8 +160,8 @@ export default function LiburPage() {
             <div
               className={`rounded-xl p-3 text-xs font-semibold ${
                 feedback.ok
-                  ? 'bg-[#7BA7A0]/20 text-[#2B1A1F] dark:text-[#F3E9E4]'
-                  : 'bg-[#B4492D]/15 text-[#B4492D]'
+                  ? 'bg-[var(--accent-sage)]/20 text-[var(--text-primary)]'
+                  : 'bg-[var(--accent-highlight)] text-[var(--text-primary)]'
               }`}
             >
               {feedback.msg}
@@ -170,7 +170,7 @@ export default function LiburPage() {
 
           <button
             type="submit"
-            className="w-full py-2.5 rounded-xl bg-[#B4492D] text-[#F3E9E4] text-sm font-bold hover:opacity-95 cursor-pointer"
+            className="w-full py-2.5 rounded-xl bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] text-sm font-bold hover:opacity-95 cursor-pointer"
           >
             Kirim Pengajuan Libur
           </button>
@@ -218,7 +218,7 @@ export default function LiburPage() {
                             ({lv.division === 'bar' ? 'Bar' : 'Kitchen'})
                           </span>
                         </p>
-                        <p className="text-xs font-semibold text-[#B4492D]">
+                        <p className="text-xs font-semibold text-[var(--text-primary)]">
                           {formatDayFullId(lv.leaveDate)}, {formatDateFullId(lv.leaveDate)}
                         </p>
                       </div>
@@ -227,10 +227,10 @@ export default function LiburPage() {
                     <span
                       className={`px-2.5 py-1 rounded-full text-[11px] font-bold uppercase ${
                         lv.status === 'disetujui'
-                          ? 'bg-[#7BA7A0]/25 text-[#2B1A1F] dark:text-[#F3E9E4]'
+                          ? 'bg-[var(--accent-sage)]/25 text-[var(--text-primary)]'
                           : lv.status === 'ditolak'
                             ? 'bg-[#DC2626]/15 text-[#DC2626]'
-                            : 'bg-[#E89B6C]/30 text-[#2B1A1F] dark:text-[#F3E9E4]'
+                            : 'bg-[var(--accent-gold)]/25 text-[var(--text-primary)]'
                       }`}
                     >
                       {lv.status}
@@ -241,7 +241,7 @@ export default function LiburPage() {
 
                   {(lv.hasConflict || sameDayPeers.length > 0) && (
                     <div className="rounded-xl p-2.5 bg-[#E89B6C]/20 border border-[#E89B6C] text-xs font-semibold flex items-center gap-2">
-                      <AlertTriangle className="w-4 h-4 text-[#B4492D] shrink-0" />
+                      <AlertTriangle className="w-4 h-4 text-[var(--text-primary)] shrink-0" />
                       <span>
                         {sameDayPeers.length > 0
                           ? `Tabrakan tanggal dengan ${sameDayPeers
@@ -259,7 +259,7 @@ export default function LiburPage() {
                         onClick={() =>
                           reviewLeaveRequest({ leaveId: lv.id, decision: 'disetujui' })
                         }
-                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#7BA7A0] text-white text-xs font-bold hover:opacity-90 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[var(--accent-sage)] text-[#FFFDF8] text-xs font-bold hover:opacity-90 cursor-pointer"
                       >
                         <Check className="w-3.5 h-3.5" /> Setujui & Kunci Libur
                       </button>

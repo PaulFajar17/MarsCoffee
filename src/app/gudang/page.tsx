@@ -632,7 +632,7 @@ export default function GudangDanBelanjaPage() {
                             ? 'bg-[var(--accent-highlight)] text-[var(--text-primary)]'
                             : item.status === 'dipesan'
                               ? 'bg-[var(--accent-gold)]/25'
-                              : 'bg-[#7BA7A0]/25'
+                              : 'bg-[var(--accent-sage)]/25'
                         }`}
                       >
                         <option value="perlu_dibeli">Perlu Dibeli</option>
@@ -674,9 +674,9 @@ export default function GudangDanBelanjaPage() {
                     <span
                       className={`text-[10px] font-extrabold px-2.5 py-1 rounded-full shrink-0 ${
                         tr.status === 'menunggu_diterima'
-                          ? 'bg-[#E89B6C]/35 text-[var(--text-primary)]'
+                          ? 'bg-[var(--accent-gold)]/25 text-[var(--text-primary)]'
                           : tr.status === 'diterima'
-                            ? 'bg-[#7BA7A0]/25'
+                            ? 'bg-[var(--accent-sage)]/25'
                             : 'bg-neutral-500/20'
                       }`}
                     >
@@ -786,7 +786,7 @@ export default function GudangDanBelanjaPage() {
         <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
           <form
             onSubmit={handleSubmitWhTx}
-            className="glass-modal rounded-3xl w-full max-w-md p-5 space-y-4"
+            className="glass-modal animate-dropdown w-full max-w-md p-5 space-y-4"
           >
             <div className="flex items-start justify-between">
               <div>
@@ -889,7 +889,7 @@ export default function GudangDanBelanjaPage() {
             )}
 
             {txErr && (
-              <p className="text-xs font-bold text-[var(--text-primary)] bg-[#B4492D]/10 rounded-xl p-2.5">
+              <p className="text-xs font-bold text-[var(--text-primary)] bg-[var(--accent-highlight)]/60 rounded-xl p-2.5">
                 {txErr}
               </p>
             )}
@@ -918,7 +918,7 @@ export default function GudangDanBelanjaPage() {
         <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
           <form
             onSubmit={handleSaveMaster}
-            className="glass-modal rounded-3xl w-full max-w-md p-5 space-y-3.5"
+            className="glass-modal animate-dropdown w-full max-w-md p-5 space-y-3.5"
           >
             <h3 className="font-extrabold text-lg">
               {editingMaster.id ? 'Ubah Master Gudang' : 'Tambah Master Gudang'}
@@ -1002,7 +1002,7 @@ export default function GudangDanBelanjaPage() {
         <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
           <form
             onSubmit={handleAddManualShop}
-            className="glass-modal rounded-3xl w-full max-w-md p-5 space-y-3.5"
+            className="glass-modal animate-dropdown w-full max-w-md p-5 space-y-3.5"
           >
             <h3 className="font-extrabold text-lg">Tambah ke Daftar Belanja</h3>
             <div>

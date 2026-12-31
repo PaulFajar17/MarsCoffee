@@ -254,7 +254,7 @@ export default function ImporEksporPage() {
             type="button"
             onClick={() => setCategoryTab('jadwal')}
             className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
-              categoryTab === 'jadwal' ? 'bg-[#B4492D] text-white' : 'opacity-75'
+              categoryTab === 'jadwal' ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]' : 'opacity-75'
             }`}
           >
             <CalendarDays className="w-3.5 h-3.5" /> Jadwal Shift
@@ -263,7 +263,7 @@ export default function ImporEksporPage() {
             type="button"
             onClick={() => setCategoryTab('stok')}
             className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
-              categoryTab === 'stok' ? 'bg-[#B4492D] text-white' : 'opacity-75'
+              categoryTab === 'stok' ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]' : 'opacity-75'
             }`}
           >
             <ClipboardCheck className="w-3.5 h-3.5" /> Stok Opname
@@ -272,7 +272,7 @@ export default function ImporEksporPage() {
             type="button"
             onClick={() => setCategoryTab('gudang')}
             className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
-              categoryTab === 'gudang' ? 'bg-[#B4492D] text-white' : 'opacity-75'
+              categoryTab === 'gudang' ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]' : 'opacity-75'
             }`}
           >
             <Warehouse className="w-3.5 h-3.5" /> Gudang & Belanja
@@ -281,7 +281,7 @@ export default function ImporEksporPage() {
       </div>
 
       {message && (
-        <div className="solid-surface rounded-2xl px-4 py-3 text-xs font-bold text-[#7BA7A0] flex items-center gap-2">
+        <div className="solid-surface rounded-2xl px-4 py-3 text-xs font-bold text-[var(--accent-sage)] flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4" /> {message}
         </div>
       )}
@@ -339,7 +339,7 @@ export default function ImporEksporPage() {
                 </p>
               </div>
               {canImportJadwal ? (
-                <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#B4492D] text-white text-xs font-bold cursor-pointer">
+                <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] text-xs font-bold cursor-pointer">
                   <Upload className="w-4 h-4" /> Pilih File .xlsx
                   <input
                     type="file"
@@ -359,7 +359,7 @@ export default function ImporEksporPage() {
               <div className="space-y-4 pt-2 border-t border-[var(--border-solid)]">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-xs font-bold">
-                    File: <span className="text-[#B4492D]">{preview.fileName}</span> · Sheet:{' '}
+                    File: <span className="text-[var(--text-primary)]">{preview.fileName}</span> · Sheet:{' '}
                     <span>{preview.sheetName}</span> · {preview.rows.length} baris staf
                   </p>
                   <span className="text-xs font-bold px-3 py-1 rounded-full bg-[#E89B6C]/25">
@@ -369,7 +369,7 @@ export default function ImporEksporPage() {
 
                 {preview.unknownCodes.length > 0 && (
                   <div className="rounded-2xl p-4 bg-[#E89B6C]/20 border border-[#E89B6C] space-y-3">
-                    <div className="flex items-center gap-2 text-xs font-extrabold text-[#B4492D]">
+                    <div className="flex items-center gap-2 text-xs font-extrabold text-[var(--text-primary)]">
                       <AlertTriangle className="w-4 h-4" />
                       Ditemukan Kode di Luar Daftar ({preview.unknownCodes.join(', ')})
                     </div>
@@ -379,7 +379,7 @@ export default function ImporEksporPage() {
                           key={rawCode}
                           className="solid-surface rounded-xl p-3 flex flex-wrap items-center justify-between gap-2"
                         >
-                          <span className="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-[#2B1A1F] text-white">
+                          <span className="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]">
                             {rawCode}
                           </span>
                           <div className="flex flex-wrap items-center gap-2">
@@ -403,7 +403,7 @@ export default function ImporEksporPage() {
                             <button
                               type="button"
                               onClick={() => handleCreateNewCodeFromUnknown(rawCode)}
-                              className="px-3 py-1.5 rounded-xl bg-[#7BA7A0] text-white text-xs font-bold cursor-pointer"
+                              className="px-3 py-1.5 rounded-xl bg-[var(--accent-sage)] text-[#FFFDF8] text-xs font-bold cursor-pointer"
                             >
                               + Jadikan Kode Shift Baru
                             </button>
@@ -438,7 +438,7 @@ export default function ImporEksporPage() {
                             </td>
                             <td className="p-2.5">
                               {matched ? (
-                                <span className="text-[#7BA7A0] font-bold">{matched.shortName}</span>
+                                <span className="text-[var(--accent-sage)] font-bold">{matched.shortName}</span>
                               ) : (
                                 <span className="text-[#DC2626] font-bold">Tidak cocok</span>
                               )}
@@ -455,7 +455,7 @@ export default function ImporEksporPage() {
                                   <span
                                     className={`inline-block px-2 py-1 rounded-lg font-bold ${
                                       c.status === 'unknown_code' && !resolved
-                                        ? 'bg-[#E89B6C]/35 text-[#B4492D] border border-[#B4492D]'
+                                        ? 'bg-[var(--accent-gold)]/25 text-[var(--text-primary)] border border-[var(--accent-primary)]'
                                         : c.status === 'empty'
                                           ? 'bg-neutral-500/15 opacity-60'
                                           : 'solid-muted'
@@ -494,7 +494,7 @@ export default function ImporEksporPage() {
                   <button
                     type="button"
                     onClick={handleCommitJadwal}
-                    className="px-5 py-2 rounded-xl bg-[#B4492D] text-[#F3E9E4] text-xs font-bold cursor-pointer"
+                    className="px-5 py-2 rounded-xl bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] text-xs font-bold cursor-pointer"
                   >
                     Simpan ke Draf Jadwal
                   </button>
@@ -523,7 +523,7 @@ export default function ImporEksporPage() {
                 Ruang {stokDiv === 'bar' ? 'Bar' : 'Kitchen'}
               </span>
               {canImportStok ? (
-                <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#B4492D] text-white text-xs font-bold cursor-pointer">
+                <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] text-xs font-bold cursor-pointer">
                   <Upload className="w-4 h-4" /> Pilih File Stock Opname
                   <input type="file" accept=".xlsx" onChange={handleUploadStok} className="hidden" />
                 </label>
@@ -537,7 +537,7 @@ export default function ImporEksporPage() {
             <div className="space-y-4 pt-2 border-t border-[var(--border-solid)]">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs font-bold">
-                  File: <span className="text-[#B4492D]">{stokPreview.fileName}</span> ·{' '}
+                  File: <span className="text-[var(--text-primary)]">{stokPreview.fileName}</span> ·{' '}
                   {stokPreview.periodLabel} · {stokPreview.items.length} barang
                 </p>
                 <span className="text-xs font-bold px-3 py-1 rounded-full bg-[#E89B6C]/25">
@@ -547,7 +547,7 @@ export default function ImporEksporPage() {
 
               {stokPreview.issues.length > 0 && (
                 <div className="rounded-2xl p-4 bg-[#E89B6C]/20 border border-[#E89B6C] space-y-2">
-                  <p className="text-xs font-extrabold text-[#B4492D] flex items-center gap-1.5">
+                  <p className="text-xs font-extrabold text-[var(--text-primary)] flex items-center gap-1.5">
                     <AlertTriangle className="w-4 h-4" /> Temuan Validasi Excel (Tidak Diubah Diam-Diam)
                   </p>
                   <div className="max-h-44 overflow-y-auto space-y-1 text-xs">
@@ -591,7 +591,7 @@ export default function ImporEksporPage() {
                           <td className="p-2 text-right tabular-nums font-bold">{it.excelEnding}</td>
                           <td
                             className={`p-2 text-right tabular-nums font-extrabold ${
-                              diff ? 'text-[#B4492D]' : 'text-[#7BA7A0]'
+                              diff ? 'text-[var(--text-primary)]' : 'text-[var(--accent-sage)]'
                             }`}
                           >
                             {it.computedEnding}
@@ -614,7 +614,7 @@ export default function ImporEksporPage() {
                 <button
                   type="button"
                   onClick={handleCommitStok}
-                  className="px-5 py-2 rounded-xl bg-[#B4492D] text-[#F3E9E4] text-xs font-bold cursor-pointer"
+                  className="px-5 py-2 rounded-xl bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] text-xs font-bold cursor-pointer"
                 >
                   Impor sebagai Periode Aktif
                 </button>
@@ -642,10 +642,10 @@ export default function ImporEksporPage() {
                 onClick={handleExportShoppingList}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl solid-muted text-xs font-bold cursor-pointer"
               >
-                <Download className="w-4 h-4 text-[#B4492D]" /> Ekspor Daftar Belanja (.xlsx)
+                <Download className="w-4 h-4 text-[var(--text-primary)]" /> Ekspor Daftar Belanja (.xlsx)
               </button>
               {canImportGudang && (
-                <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#B4492D] text-white text-xs font-bold cursor-pointer">
+                <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] text-xs font-bold cursor-pointer">
                   <Upload className="w-4 h-4" /> Pilih File Purchase Store
                   <input
                     type="file"
@@ -662,7 +662,7 @@ export default function ImporEksporPage() {
             <div className="space-y-4 pt-2 border-t border-[var(--border-solid)]">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs font-bold">
-                  File: <span className="text-[#B4492D]">{whPreview.fileName}</span> ·{' '}
+                  File: <span className="text-[var(--text-primary)]">{whPreview.fileName}</span> ·{' '}
                   {whPreview.items.length} master barang · {whPreview.transactions.length} transaksi
                 </p>
                 <span className="text-xs font-bold px-3 py-1 rounded-full bg-[#E89B6C]/25">
@@ -672,7 +672,7 @@ export default function ImporEksporPage() {
 
               {whPreview.issues.length > 0 && (
                 <div className="rounded-2xl p-4 bg-[#E89B6C]/20 border border-[#E89B6C] space-y-2">
-                  <p className="text-xs font-extrabold text-[#B4492D] flex items-center gap-1.5">
+                  <p className="text-xs font-extrabold text-[var(--text-primary)] flex items-center gap-1.5">
                     <AlertTriangle className="w-4 h-4" /> Catatan Anomali Purchase Store
                   </p>
                   <div className="max-h-40 overflow-y-auto space-y-1 text-xs">
@@ -710,7 +710,7 @@ export default function ImporEksporPage() {
                         <td className="p-2 text-right tabular-nums">{it.excelIn}</td>
                         <td className="p-2 text-right tabular-nums">{it.excelOut}</td>
                         <td className="p-2 text-right tabular-nums">{it.excelBalance}</td>
-                        <td className="p-2 text-right tabular-nums font-bold text-[#7BA7A0]">
+                        <td className="p-2 text-right tabular-nums font-bold text-[var(--accent-sage)]">
                           {it.computedBalance}
                         </td>
                       </tr>
@@ -730,7 +730,7 @@ export default function ImporEksporPage() {
                 <button
                   type="button"
                   onClick={handleCommitGudang}
-                  className="px-5 py-2 rounded-xl bg-[#B4492D] text-[#F3E9E4] text-xs font-bold cursor-pointer"
+                  className="px-5 py-2 rounded-xl bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] text-xs font-bold cursor-pointer"
                 >
                   Simpan ke Gudang
                 </button>
