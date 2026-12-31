@@ -15,17 +15,55 @@ function toPct(hhmm: string): number {
   return ((clamped - START_HOUR * 60) / TOTAL_SPAN_MIN) * 100;
 }
 
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'ST';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[1][0]).toUpperCase();
+}
+
+function getSegmentStyle(startHHMM: string, def: ShiftCodeDef): {
+  bg: string;
+  fg: string;
+  period: 'Pagi' | 'Mid' | 'Sore';
+} {
+  const startMin = parseTimeToMinutes(startHHMM);
+  if (startMin < 11 * 60) {
+    return {
+      bg: 'var(--orbit-morning)',
+      fg: '#F4EFE5',
+      period: 'Pagi',
+    };
+  }
+  if (startMin < 15 * 60 && !def.isClosing) {
+    return {
+      bg: 'var(--orbit-mid)',
+      fg: '#F4EFE5',
+      period: 'Mid',
+    };
+  }
+  return {
+    bg: 'var(--orbit-evening)',
+    fg: 'var(--orbit-evening-text)',
+    period: 'Sore',
+  };
+}
+
 export function OrbitTimeline({
   division,
+  onDivisionChange,
   dateStr,
   nowMinutes,
+  nowTimeStr,
   staffList,
   assignments,
   shiftCodes,
 }: {
   division: Division;
+  onDivisionChange?: (div: Division) => void;
   dateStr: string;
   nowMinutes: number;
+  nowTimeStr?: string;
   staffList: StaffMember[];
   assignments: Record<string, ShiftAssignment>;
   shiftCodes: Record<string, ShiftCodeDef>;
@@ -53,46 +91,99 @@ export function OrbitTimeline({
   }
 
   return (
-    <div className="solid-surface rounded-3xl p-4 sm:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+    <div className="glass-card p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
-          <h3 className="font-bold text-base">
-            Orbit Hari Ini — {division === 'bar' ? 'Divisi Bar' : 'Divisi Kitchen'}
-          </h3>
-          <p className="text-xs opacity-70">
-            Garis waktu 06.00–24.00 WIB · garis vertikal menandai jam sekarang & pergantian shift
+          <h3 className="section-title text-[var(--text-primary)]">Orbit Hari Ini</h3>
+          <p className="label-text text-[var(--text-secondary)] mt-0.5">
+            Timeline 06.00–24.00 WIB · garis jam sekarang &amp; sesi shift
           </p>
         </div>
-        <div className="flex items-center gap-3 text-xs font-semibold">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#B4492D]" /> Sedang Bertugas
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#7BA7A0]" /> Terjadwal
-          </span>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          {/* Toggle Bar / Kitchen */}
+          {onDivisionChange && (
+            <div className="inline-flex rounded-full p-1 solid-muted">
+              <button
+                type="button"
+                onClick={() => onDivisionChange('bar')}
+                className={`px-3.5 py-1 rounded-full text-xs font-bold transition cursor-pointer ${
+                  division === 'bar'
+                    ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                Bar
+              </button>
+              <button
+                type="button"
+                onClick={() => onDivisionChange('kitchen')}
+                className={`px-3.5 py-1 rounded-full text-xs font-bold transition cursor-pointer ${
+                  division === 'kitchen'
+                    ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                Kitchen
+              </button>
+            </div>
+          )}
+
+          {/* Legend: Pagi Teal, Mid Sage, Sore Emas */}
+          <div className="flex items-center gap-2.5 text-xs font-semibold text-[var(--text-secondary)]">
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                className="w-2.5 h-2.5 rounded-full"
+                style={{ backgroundColor: 'var(--orbit-morning)' }}
+              />
+              Pagi
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                className="w-2.5 h-2.5 rounded-full"
+                style={{ backgroundColor: 'var(--orbit-mid)' }}
+              />
+              Mid
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                className="w-2.5 h-2.5 rounded-full"
+                style={{ backgroundColor: 'var(--orbit-evening)' }}
+              />
+              Sore
+            </span>
+          </div>
         </div>
       </div>
 
-      {/* Hour Axis */}
-      <div className="relative pl-24 sm:pl-32 pr-2 mb-2">
-        <div className="relative h-5 text-[11px] font-semibold opacity-65 tabular-nums">
+      {/* Hour Axis + Now Indicator Label */}
+      <div className="relative pl-24 sm:pl-36 pr-2 mb-2">
+        <div className="relative h-6 text-[11px] font-semibold text-[var(--text-secondary)] tabular-nums">
           {hoursTicks.map((h) => {
             const left = ((h - START_HOUR) / (END_HOUR - START_HOUR)) * 100;
             return (
               <span
                 key={h}
                 style={{ left: `${left}%` }}
-                className="absolute -translate-x-1/2"
+                className="absolute bottom-0 -translate-x-1/2"
               >
                 {String(h).padStart(2, '0')}.00
               </span>
             );
           })}
+          {nowMinutes >= START_HOUR * 60 && nowMinutes <= END_HOUR * 60 && nowTimeStr && (
+            <span
+              style={{ left: `${nowPct}%` }}
+              className="absolute top-0 -translate-x-1/2 px-1.5 py-0.5 rounded-md bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] text-[10px] font-extrabold leading-none"
+            >
+              {nowTimeStr}
+            </span>
+          )}
         </div>
       </div>
 
       {/* Staff Tracks */}
-      <div className="relative space-y-2.5">
+      <div className="relative space-y-2">
         {activeStaff.map((staf) => {
           const assign = assignments[assignmentKey(staf.id, dateStr)];
           const def = assign ? shiftCodes[assign.shiftCode] : undefined;
@@ -100,20 +191,30 @@ export function OrbitTimeline({
 
           return (
             <div key={staf.id} className="flex items-center gap-2">
-              <div className="w-22 sm:w-30 shrink-0 flex items-center gap-2 pr-1">
+              <div className="w-22 sm:w-34 shrink-0 flex items-center gap-2 pr-1">
                 <span
-                  className="w-2.5 h-2.5 rounded-full shrink-0"
-                  style={{ backgroundColor: staf.badgeColor }}
-                />
+                  className="w-6 h-6 rounded-full shrink-0 flex items-center justify-center text-[10px] font-extrabold text-[#F4EFE5]"
+                  style={{ backgroundColor: staf.badgeColor || '#2F4948' }}
+                >
+                  {getInitials(staf.shortName)}
+                </span>
                 <div className="min-w-0">
-                  <p className="text-xs font-bold truncate">{staf.shortName}</p>
-                  <p className="text-[10px] opacity-65 truncate">
+                  <p className="text-xs font-bold truncate text-[var(--text-primary)]">
+                    {staf.shortName}
+                    {onDuty && (
+                      <span
+                        className="inline-block w-1.5 h-1.5 rounded-full bg-[#6A918A] ml-1 align-middle"
+                        title="Sedang bertugas"
+                      />
+                    )}
+                  </p>
+                  <p className="text-[11px] text-[var(--text-secondary)] truncate">
                     {def ? def.code : 'Belum diisi'}
                   </p>
                 </div>
               </div>
 
-              <div className="relative flex-1 h-8 rounded-xl solid-muted overflow-hidden">
+              <div className="relative flex-1 h-9 rounded-xl solid-muted overflow-hidden">
                 {/* Gridlines */}
                 {hoursTicks.slice(1, -1).map((h) => {
                   const left = ((h - START_HOUR) / (END_HOUR - START_HOUR)) * 100;
@@ -131,27 +232,31 @@ export function OrbitTimeline({
                   def.sessions.map((sess, idx) => {
                     const left = toPct(sess.start);
                     const right = toPct(sess.end);
-                    const width = Math.max(4, right - left);
+                    const width = Math.max(6, right - left);
+                    const seg = getSegmentStyle(sess.start, def);
                     return (
                       <div
                         key={idx}
                         style={{
                           left: `${left}%`,
                           width: `${width}%`,
-                          backgroundColor: onDuty ? '#B4492D' : def.colorHex,
+                          backgroundColor: seg.bg,
+                          color: seg.fg,
                         }}
                         title={`${staf.shortName}: ${def.code} (${sess.start}–${sess.end})`}
-                        className="absolute top-1 bottom-1 rounded-lg px-2 flex items-center justify-between text-[10px] font-bold text-white shadow-xs overflow-hidden"
+                        className={`absolute top-1 bottom-1 rounded-lg px-2 flex items-center justify-between text-[11px] font-bold shadow-xs overflow-hidden ${
+                          onDuty ? 'ring-2 ring-[var(--text-primary)]/40' : ''
+                        }`}
                       >
                         <span className="truncate">{def.code}</span>
-                        <span className="hidden sm:inline opacity-90 tabular-nums ml-1">
-                          {sess.start}–{sess.end}
+                        <span className="tabular-nums ml-1 text-[10px] font-semibold opacity-95 truncate">
+                          {sess.start.replace(':', '.')}–{sess.end.replace(':', '.')}
                         </span>
                       </div>
                     );
                   })
                 ) : (
-                  <div className="h-full flex items-center px-3 text-[11px] font-medium opacity-55">
+                  <div className="h-full flex items-center px-3 text-xs font-medium text-[var(--text-secondary)]">
                     {def?.isOff ? 'Libur (O)' : 'Belum dijadwalkan'}
                   </div>
                 )}
@@ -160,7 +265,7 @@ export function OrbitTimeline({
                 {nowMinutes >= START_HOUR * 60 && nowMinutes <= END_HOUR * 60 && (
                   <div
                     style={{ left: `${nowPct}%` }}
-                    className="absolute inset-y-0 w-0.5 bg-[#B4492D] z-10"
+                    className="absolute inset-y-0 w-0.5 bg-[var(--accent-primary)] z-10"
                   />
                 )}
               </div>
@@ -170,19 +275,21 @@ export function OrbitTimeline({
       </div>
 
       {/* Handoff chips */}
-      <div className="mt-4 pt-3 border-t border-[var(--border-solid)] flex flex-wrap items-center gap-1.5 text-[11px]">
-        <span className="font-semibold opacity-70 mr-1">Titik pergantian:</span>
+      <div className="mt-4 pt-3 border-t border-[var(--border-solid)] flex flex-wrap items-center gap-1.5 text-xs">
+        <span className="font-semibold text-[var(--text-secondary)] mr-1">Titik pergantian:</span>
         {Array.from(handoffs)
           .sort()
           .map((t) => (
             <span
               key={t}
-              className="px-2 py-0.5 rounded-full solid-muted font-semibold tabular-nums"
+              className="px-2.5 py-0.5 rounded-full solid-muted font-semibold tabular-nums text-[var(--text-primary)]"
             >
-              {t}
+              {t.replace(':', '.')}
             </span>
           ))}
-        {handoffs.size === 0 && <span className="opacity-60">Belum ada shift aktif hari ini.</span>}
+        {handoffs.size === 0 && (
+          <span className="text-[var(--text-secondary)]">Belum ada shift aktif hari ini.</span>
+        )}
       </div>
     </div>
   );

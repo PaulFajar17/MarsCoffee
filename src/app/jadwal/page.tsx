@@ -1,19 +1,24 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import Link from 'next/link';
 import {
   AlertTriangle,
   ArrowLeftRight,
   BookmarkPlus,
+  CalendarOff,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Copy,
+  FileSpreadsheet,
   History,
+  LayoutTemplate,
   Lock,
   Send,
   Sparkles,
   Undo2,
+  Users,
 } from 'lucide-react';
 import {
   Division,
@@ -251,8 +256,8 @@ export default function JadwalPage() {
             <span
               className={`px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase ${
                 schedule.status === 'published'
-                  ? 'bg-[#7BA7A0]/25 text-[#2B1A1F] dark:text-[#F3E9E4]'
-                  : 'bg-[#E89B6C]/30 text-[#B4492D]'
+                  ? 'bg-[var(--accent-sage)]/25 text-[#2B1A1F] dark:text-[#F3E9E4]'
+                  : 'bg-[var(--accent-gold)]/30 text-[var(--text-primary)]'
               }`}
             >
               {schedule.status === 'published' ? 'Terbit' : 'Draf'}
@@ -264,6 +269,34 @@ export default function JadwalPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {/* Akses cepat Libur, Template, Staf & Kode, Ekspor Excel */}
+          <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
+            <Link
+              href="/libur"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full solid-surface text-xs font-bold hover:opacity-90 transition"
+            >
+              <CalendarOff className="w-3.5 h-3.5 text-[var(--accent-sage)]" /> Libur
+            </Link>
+            <Link
+              href="/template"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full solid-surface text-xs font-bold hover:opacity-90 transition"
+            >
+              <LayoutTemplate className="w-3.5 h-3.5 text-[var(--accent-sage)]" /> Template
+            </Link>
+            <Link
+              href="/staf"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full solid-surface text-xs font-bold hover:opacity-90 transition"
+            >
+              <Users className="w-3.5 h-3.5 text-[var(--accent-sage)]" /> Staf &amp; Kode
+            </Link>
+            <Link
+              href="/impor-ekspor"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full solid-surface text-xs font-bold hover:opacity-90 transition"
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5 text-[var(--accent-sage)]" /> Ekspor Excel
+            </Link>
+          </div>
+
           {/* Tab Bar & Kitchen */}
           <div className="solid-surface rounded-2xl p-1 flex gap-1">
             {(['bar', 'kitchen'] as Division[]).map((d) => (
@@ -275,7 +308,9 @@ export default function JadwalPage() {
                   setSwapFirst(null);
                 }}
                 className={`px-4 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
-                  division === d ? 'bg-[#B4492D] text-white' : 'opacity-75'
+                  division === d
+                    ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]'
+                    : 'text-[var(--text-secondary)]'
                 }`}
               >
                 {d === 'bar' ? 'Barista' : 'Kitchen'}
@@ -288,7 +323,7 @@ export default function JadwalPage() {
             <button
               type="button"
               onClick={() => setWeekStart(addDays(weekStart, -7))}
-              className="p-1.5 rounded-xl hover:bg-[#B4492D]/10 cursor-pointer"
+              className="p-1.5 rounded-xl hover:bg-[var(--accent-highlight)]/60 cursor-pointer"
               aria-label="Minggu sebelumnya"
             >
               <ChevronLeft className="w-4 h-4" />
@@ -297,7 +332,7 @@ export default function JadwalPage() {
               type="button"
               onClick={() => setWeekStart(currentMonday)}
               className={`px-2.5 py-1 rounded-xl text-xs font-bold cursor-pointer ${
-                weekStart === currentMonday ? 'bg-[#B4492D]/15 text-[#B4492D]' : ''
+                weekStart === currentMonday ? 'bg-[var(--accent-highlight)] text-[var(--text-primary)]' : ''
               }`}
             >
               Minggu Ini
@@ -306,7 +341,7 @@ export default function JadwalPage() {
               type="button"
               onClick={() => setWeekStart(addDays(currentMonday, 7))}
               className={`px-2.5 py-1 rounded-xl text-xs font-bold cursor-pointer ${
-                weekStart === addDays(currentMonday, 7) ? 'bg-[#B4492D]/15 text-[#B4492D]' : ''
+                weekStart === addDays(currentMonday, 7) ? 'bg-[var(--accent-highlight)] text-[var(--text-primary)]' : ''
               }`}
             >
               Minggu Depan
@@ -314,7 +349,7 @@ export default function JadwalPage() {
             <button
               type="button"
               onClick={() => setWeekStart(addDays(weekStart, 7))}
-              className="p-1.5 rounded-xl hover:bg-[#B4492D]/10 cursor-pointer"
+              className="p-1.5 rounded-xl hover:bg-[var(--accent-highlight)]/60 cursor-pointer"
               aria-label="Minggu berikutnya"
             >
               <ChevronRight className="w-4 h-4" />
@@ -324,7 +359,7 @@ export default function JadwalPage() {
       </div>
 
       {toast && (
-        <div className="solid-surface rounded-2xl px-4 py-2.5 text-xs font-bold text-[#B4492D] border-[#B4492D]">
+        <div className="solid-surface rounded-2xl px-4 py-2.5 text-xs font-bold text-[var(--text-primary)] border-[var(--accent-primary)]">
           {toast}
         </div>
       )}
@@ -338,7 +373,7 @@ export default function JadwalPage() {
               copyLastWeek(division, weekStart);
               showToast('Jadwal minggu sebelumnya berhasil disalin.');
             }}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl solid-muted text-xs font-bold hover:border-[#B4492D] cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl solid-muted text-xs font-bold hover:border-[var(--accent-primary)] cursor-pointer"
           >
             <Copy className="w-3.5 h-3.5" /> Salin Minggu Lalu
           </button>
@@ -369,7 +404,7 @@ export default function JadwalPage() {
           <button
             type="button"
             onClick={handleOpenAutoComplete}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#B4492D] text-[#F3E9E4] text-xs font-bold shadow-xs hover:opacity-95 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] text-xs font-bold shadow-xs hover:opacity-95 cursor-pointer"
           >
             <Sparkles className="w-3.5 h-3.5" /> Lengkapi Otomatis (3 Opsi)
           </button>
@@ -381,7 +416,7 @@ export default function JadwalPage() {
               setSwapFirst(null);
             }}
             className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer ${
-              swapMode ? 'bg-[#2B1A1F] text-[#F3E9E4]' : 'solid-muted hover:border-[#B4492D]'
+              swapMode ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]' : 'solid-muted hover:border-[var(--accent-primary)]'
             }`}
           >
             <ArrowLeftRight className="w-3.5 h-3.5" />
@@ -423,7 +458,7 @@ export default function JadwalPage() {
                   publishSchedule(division, weekStart);
                   showToast('Jadwal resmi diterbitkan ke semua staf!');
                 }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#7BA7A0] text-white text-xs font-extrabold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--accent-sage)] text-[#F4EFE5] text-xs font-extrabold cursor-pointer"
               >
                 <Send className="w-3.5 h-3.5" /> Terbitkan Jadwal
               </button>
@@ -519,7 +554,7 @@ export default function JadwalPage() {
                                 className={`w-full rounded-xl py-2 px-1.5 font-extrabold text-xs transition relative ${
                                   !def ? 'solid-muted opacity-70 hover:opacity-100' : ''
                                 } ${canEdit ? 'cursor-pointer hover:scale-[1.02]' : 'cursor-default'} ${
-                                  isSwapSelected ? 'ring-3 ring-[#B4492D] ring-offset-2' : ''
+                                  isSwapSelected ? 'ring-3 ring-[var(--accent-primary)] ring-offset-2' : ''
                                 }`}
                               >
                                 <span>{assign?.shiftCode ?? '+'}</span>
@@ -558,7 +593,7 @@ export default function JadwalPage() {
                     type="button"
                     onClick={() => setSelectedMobileDay(idx)}
                     className={`py-2 rounded-xl text-center relative cursor-pointer ${
-                      selected ? 'bg-[#B4492D] text-white' : 'hover:bg-[#B4492D]/10'
+                      selected ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]' : 'hover:bg-[var(--accent-highlight)]/60'
                     }`}
                   >
                     <span className="block text-[10px] font-bold">{formatDayShortId(d)}</span>
@@ -605,7 +640,7 @@ export default function JadwalPage() {
                     disabled={!canEdit}
                     onClick={() => handleCellClick(staf.id, d)}
                     className={`w-full text-left solid-muted rounded-2xl p-3 flex items-center justify-between gap-3 ${
-                      isSwapSelected ? 'ring-2 ring-[#B4492D]' : ''
+                      isSwapSelected ? 'ring-2 ring-[var(--accent-primary)]' : ''
                     }`}
                   >
                     <div className="flex items-center gap-2.5">
@@ -649,9 +684,9 @@ export default function JadwalPage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 {validation.issues.length === 0 ? (
-                  <CheckCircle2 className="w-4 h-4 text-[#7BA7A0]" />
+                  <CheckCircle2 className="w-4 h-4 text-[var(--accent-sage)]" />
                 ) : (
-                  <AlertTriangle className="w-4 h-4 text-[#B4492D]" />
+                  <AlertTriangle className="w-4 h-4 text-[var(--text-primary)]" />
                 )}
                 <h3 className="font-bold text-sm">
                   {validation.issues.length === 0
@@ -706,7 +741,7 @@ export default function JadwalPage() {
 
             {effectiveAssignments[assignmentKey(editingCell.staffId, editingCell.workDate)]
               ?.lockSource === 'approved_leave' ? (
-              <div className="solid-surface rounded-2xl p-3 text-xs font-semibold text-[#B4492D]">
+              <div className="solid-surface rounded-2xl p-3 text-xs font-semibold text-[var(--text-primary)]">
                 Sel ini berasal dari Pengajuan Libur yang sudah disetujui dan terkunci sebagai O.
               </div>
             ) : (
@@ -726,7 +761,7 @@ export default function JadwalPage() {
                       });
                       setEditingCell(null);
                     }}
-                    className="solid-surface rounded-2xl p-2.5 text-left hover:border-[#B4492D] cursor-pointer"
+                    className="solid-surface rounded-2xl p-2.5 text-left hover:border-[var(--accent-primary)] cursor-pointer"
                   >
                     <span
                       style={{ backgroundColor: c.colorHex }}
@@ -781,7 +816,7 @@ export default function JadwalPage() {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 className="text-lg font-extrabold flex items-center gap-2">
-                  <Sparkles className="w-5 h-5 text-[#B4492D]" /> 3 Rekomendasi Jadwal Mingguan
+                  <Sparkles className="w-5 h-5 text-[var(--text-primary)]" /> 3 Rekomendasi Jadwal Mingguan
                 </h2>
                 <p className="text-xs opacity-75">
                   Sel manual & libur disetujui tetap terkunci. Pilih opsi yang paling sesuai untuk{' '}
@@ -806,7 +841,7 @@ export default function JadwalPage() {
                   onClick={() => setActiveRecIdx(idx)}
                   className={`text-left rounded-2xl p-4 transition cursor-pointer border ${
                     activeRecIdx === idx
-                      ? 'solid-surface border-[#B4492D] ring-2 ring-[#B4492D]'
+                      ? 'solid-surface border-[var(--accent-primary)] ring-2 ring-[var(--accent-primary)]'
                       : 'solid-muted opacity-85 hover:opacity-100'
                   }`}
                 >
@@ -814,7 +849,7 @@ export default function JadwalPage() {
                     <span className="font-extrabold text-sm">{rec.title}</span>
                     <span
                       className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                        rec.isValid ? 'bg-[#7BA7A0]/25' : 'bg-[#DC2626]/20 text-[#DC2626]'
+                        rec.isValid ? 'bg-[var(--accent-sage)]/25' : 'bg-[#DC2626]/20 text-[#DC2626]'
                       }`}
                     >
                       {rec.isValid ? 'Memenuhi Aturan' : `${rec.issues.length} Kendala`}
@@ -840,7 +875,7 @@ export default function JadwalPage() {
                     <ul className="space-y-1.5 text-xs">
                       {recommendations[activeRecIdx].reasons.map((rs, i) => (
                         <li key={i} className="flex items-start gap-2">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-[#7BA7A0] shrink-0 mt-0.5" />
+                          <CheckCircle2 className="w-3.5 h-3.5 text-[var(--accent-sage)] shrink-0 mt-0.5" />
                           <span>{rs}</span>
                         </li>
                       ))}
@@ -902,7 +937,7 @@ export default function JadwalPage() {
                       setRecommendations(null);
                       showToast(`Rekomendasi "${chosen.title}" diterapkan ke draf.`);
                     }}
-                    className="px-5 py-2 rounded-xl bg-[#B4492D] text-[#F3E9E4] text-xs font-extrabold cursor-pointer"
+                    className="px-5 py-2 rounded-xl bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] text-xs font-extrabold cursor-pointer"
                   >
                     Terapkan Opsi &quot;{recommendations[activeRecIdx].title}&quot;
                   </button>
@@ -918,7 +953,7 @@ export default function JadwalPage() {
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
           <div className="glass-modal rounded-3xl w-full max-w-lg p-5 space-y-4">
             <h3 className="text-lg font-extrabold flex items-center gap-2">
-              <ArrowLeftRight className="w-4 h-4 text-[#B4492D]" /> Pratinjau Dampak Swap
+              <ArrowLeftRight className="w-4 h-4 text-[var(--text-primary)]" /> Pratinjau Dampak Swap
             </h3>
 
             {!swapPreview.isValid ? (
@@ -957,7 +992,7 @@ export default function JadwalPage() {
 
                 {swapPreview.newIssues.length > 0 && (
                   <div className="rounded-xl p-2.5 bg-[#E89B6C]/25 border border-[#E89B6C] space-y-1">
-                    <p className="font-bold text-[#B4492D]">Peringatan Baru Setelah Swap:</p>
+                    <p className="font-bold text-[var(--text-primary)]">Peringatan Baru Setelah Swap:</p>
                     {swapPreview.newIssues.map((ni) => (
                       <p key={ni.id}>• {ni.message}</p>
                     ))}
@@ -981,7 +1016,7 @@ export default function JadwalPage() {
                 <button
                   type="button"
                   onClick={handleConfirmSwap}
-                  className="px-5 py-2 rounded-xl bg-[#B4492D] text-white text-xs font-bold cursor-pointer"
+                  className="px-5 py-2 rounded-xl bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] text-xs font-bold cursor-pointer"
                 >
                   Simpan Swap
                 </button>
@@ -1013,7 +1048,7 @@ export default function JadwalPage() {
               {schedule.changeLogs.map((log) => (
                 <div key={log.id} className="solid-surface rounded-2xl p-3 text-xs space-y-1">
                   <div className="flex items-center justify-between font-bold">
-                    <span className="text-[#B4492D] uppercase text-[10px]">{log.actionType}</span>
+                    <span className="text-[var(--text-primary)] uppercase text-[10px]">{log.actionType}</span>
                     <span className="opacity-60 tabular-nums">
                       {new Date(log.createdAt).toLocaleTimeString('id-ID', {
                         timeZone: 'Asia/Jakarta',
@@ -1070,7 +1105,7 @@ export default function JadwalPage() {
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 rounded-xl bg-[#B4492D] text-white text-xs font-bold cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] text-xs font-bold cursor-pointer"
               >
                 Simpan Template
               </button>

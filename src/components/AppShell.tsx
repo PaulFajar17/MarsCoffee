@@ -1,23 +1,34 @@
 'use client';
 
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
+  Bell,
   CalendarDays,
   CalendarOff,
+  Check,
+  ChevronDown,
   ClipboardCheck,
-  Coffee,
-  FileSpreadsheet,
   Home,
   LayoutTemplate,
   LogIn,
   Moon,
+  Settings,
   Sun,
   Users,
   Warehouse,
 } from 'lucide-react';
 import { roleLabelId, useMarsStore } from '@/lib/mars-store';
 import { useHubStore } from '@/lib/hub-store';
+import { MarsLogo } from '@/components/MarsLogo';
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'MC';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[1][0]).toUpperCase();
+}
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -30,6 +41,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     itemsToBuyCount,
   } = useHubStore();
 
+  const [bellOpen, setBellOpen] = useState(false);
+  const [avatarOpen, setAvatarOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const bellRef = useRef<HTMLDivElement>(null);
+  const avatarRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleOutside(e: MouseEvent) {
+      if (bellRef.current && !bellRef.current.contains(e.target as Node)) {
+        setBellOpen(false);
+      }
+      if (avatarRef.current && !avatarRef.current.contains(e.target as Node)) {
+        setAvatarOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, []);
+
   if (pathname === '/login') {
     return <main className="min-h-screen">{children}</main>;
   }
@@ -37,6 +67,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pendingLeavesCount = leaveRequests.filter((l) => l.status === 'menunggu').length;
   const canAccessStok = canAccessModule('stok_bar') || canAccessModule('stok_kitchen');
   const canAccessGudang = canAccessModule('gudang_belanja');
+  const canAccessJadwal = canAccessModule('jadwal');
 
   const stokBadgeCount =
     (canAccessModule('stok_bar')
@@ -46,252 +77,438 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       ? lowStockCountByDivision.kitchen + pendingTransfersByDivision.kitchen.length
       : 0);
 
-  const navItems = [
-    { href: '/', label: 'Beranda', icon: Home, visible: true, badge: 0 },
-    {
-      href: '/jadwal',
-      label: 'Jadwal',
-      icon: CalendarDays,
-      visible: canAccessModule('jadwal'),
-      badge: 0,
-    },
-    {
-      href: '/stok',
-      label: 'Stok Opname',
-      icon: ClipboardCheck,
-      visible: canAccessStok,
-      badge: stokBadgeCount,
-    },
-    {
-      href: '/gudang',
-      label: 'Gudang & Belanja',
-      icon: Warehouse,
-      visible: canAccessGudang,
-      badge: itemsToBuyCount,
-    },
+  const totalNotifications =
+    (canAccessJadwal ? pendingLeavesCount : 0) +
+    (canAccessStok ? stokBadgeCount : 0) +
+    (canAccessGudang ? itemsToBuyCount : 0);
+
+  const mainNavItems = [
+    { href: '/', label: 'Beranda', icon: Home, visible: true },
+    { href: '/jadwal', label: 'Jadwal', icon: CalendarDays, visible: canAccessJadwal },
+    { href: '/stok', label: 'Stok', icon: ClipboardCheck, visible: canAccessStok },
+    { href: '/gudang', label: 'Gudang', icon: Warehouse, visible: canAccessGudang },
+  ].filter((item) => item.visible);
+
+  const settingsItems = [
     {
       href: '/libur',
-      label: 'Libur',
+      label: 'Libur & Cuti',
       icon: CalendarOff,
-      visible: canAccessModule('jadwal'),
+      visible: canAccessJadwal,
       badge: pendingLeavesCount,
     },
     {
       href: '/template',
-      label: 'Template',
+      label: 'Template Shift',
       icon: LayoutTemplate,
-      visible: canAccessModule('jadwal'),
+      visible: canAccessJadwal,
       badge: 0,
     },
     {
       href: '/staf',
       label: currentUser.appRole === 'admin' ? 'Staf & Akses' : 'Staf & Kode',
       icon: Users,
-      visible: canAccessModule('jadwal') || canAccessModule('kelola_akses'),
-      badge: 0,
-    },
-    {
-      href: '/impor-ekspor',
-      label: 'Excel',
-      icon: FileSpreadsheet,
-      visible: true,
+      visible: canAccessJadwal || canAccessModule('kelola_akses'),
       badge: 0,
     },
   ].filter((item) => item.visible);
 
-  // Mobile bar menampilkan hingga 5 menu utama terpenting (selalu ada Beranda & Excel)
-  const mobileItems = [
-    navItems.find((i) => i.href === '/'),
-    navItems.find((i) => i.href === '/jadwal'),
-    navItems.find((i) => i.href === '/stok'),
-    navItems.find((i) => i.href === '/gudang') ?? navItems.find((i) => i.href === '/libur'),
-    navItems.find((i) => i.href === '/impor-ekspor'),
-  ].filter((x): x is (typeof navItems)[number] => Boolean(x));
+  const isSettingsRoute = ['/libur', '/template', '/staf'].includes(pathname);
+  const initials = getInitials(currentUser.fullName || currentUser.shortName);
+
+  const activeNavClass =
+    theme === 'dark'
+      ? 'bg-[#E3C493] text-[#0C1116] shadow-sm'
+      : 'bg-[#1B3B38] text-[#F4EFE5] shadow-sm';
+  const inactiveNavClass =
+    theme === 'dark'
+      ? 'text-[#F4EFE5] hover:bg-[#44574B]/70'
+      : 'text-[#1B3B38] hover:bg-[#1B3B38]/10';
 
   return (
-    <div className="min-h-screen flex flex-col md:flex-row">
+    <div className="min-h-screen flex flex-col md:flex-row overflow-x-hidden">
       {/* Desktop Liquid Glass Sidebar */}
-      <aside className="hidden md:flex md:flex-col md:w-64 md:fixed md:inset-y-4 md:left-4 z-30 glass-nav rounded-3xl p-4 justify-between">
+      <aside className="hidden md:flex md:flex-col md:w-64 md:fixed md:inset-y-4 md:left-4 z-30 glass-nav p-4 justify-between">
         <div>
           <Link href="/" className="flex items-center gap-3 px-2 py-2 mb-5 group">
-            <div className="w-10 h-10 rounded-2xl bg-[#B4492D] text-[#F3E9E4] flex items-center justify-center shadow-md group-hover:scale-105 transition">
-              <Coffee className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="font-extrabold text-base tracking-tight leading-none">Mars Hub</p>
-              <p className="text-xs opacity-70 mt-1">Shift, Stok & Gudang</p>
+            <MarsLogo size={38} />
+            <div className="min-w-0">
+              <p className="font-extrabold text-lg tracking-tight leading-none text-[var(--text-primary)]">
+                Mars Hub
+              </p>
+              <p className="text-xs text-[var(--text-secondary)] mt-1 truncate">
+                Portal Mars Coffee
+              </p>
             </div>
           </Link>
 
-          <nav className="space-y-1">
-            {navItems.map((item) => {
+          <nav aria-label="Menu utama" className="space-y-1.5">
+            {mainNavItems.map((item) => {
               const Icon = item.icon;
               const active = pathname === item.href;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-sm font-semibold transition-all ${
-                    active
-                      ? 'bg-[#B4492D] text-[#F3E9E4] shadow-sm'
-                      : 'hover:bg-[#B4492D]/10 text-[var(--text-primary)]'
+                  className={`flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-bold transition ${
+                    active ? activeNavClass : inactiveNavClass
                   }`}
                 >
-                  <span className="flex items-center gap-3">
-                    <Icon className="w-4 h-4" />
-                    {item.label}
-                  </span>
-                  {item.badge > 0 && (
-                    <span
-                      className={`text-[11px] px-2 py-0.5 rounded-full tabular-nums ${
-                        active
-                          ? 'bg-white/25 text-white'
-                          : 'bg-[#E89B6C]/35 text-[#2B1A1F] dark:text-[#F3E9E4]'
-                      }`}
-                    >
-                      {item.badge}
-                    </span>
-                  )}
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span>{item.label}</span>
                 </Link>
               );
             })}
           </nav>
+
+          {/* Pengaturan: Libur, Template, Staf & Kode */}
+          {settingsItems.length > 0 && (
+            <div className="mt-5 pt-4 border-t border-[var(--border-solid)]">
+              <button
+                type="button"
+                onClick={() => setSettingsOpen((prev) => !prev)}
+                className={`w-full flex items-center justify-between px-3.5 py-2 rounded-2xl text-xs font-bold uppercase tracking-wider transition ${
+                  isSettingsRoute
+                    ? 'bg-[var(--accent-highlight)] text-[var(--text-primary)]'
+                    : 'text-[var(--text-secondary)] hover:bg-[var(--accent-highlight)]/60'
+                }`}
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Settings className="w-3.5 h-3.5" /> Pengaturan
+                </span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform ${
+                    settingsOpen || isSettingsRoute ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+
+              {(settingsOpen || isSettingsRoute) && (
+                <div className="mt-1.5 space-y-1 pl-2">
+                  {settingsItems.map((item) => {
+                    const Icon = item.icon;
+                    const active = pathname === item.href;
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition ${
+                          active ? activeNavClass : inactiveNavClass
+                        }`}
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <Icon className="w-3.5 h-3.5 shrink-0" />
+                          <span>{item.label}</span>
+                        </span>
+                        {item.badge > 0 && (
+                          <span
+                            className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold tabular-nums ${
+                              active
+                                ? theme === 'dark'
+                                  ? 'bg-[#0C1116] text-[#E3C493]'
+                                  : 'bg-[#F4EFE5] text-[#1B3B38]'
+                                : 'bg-[#6A918A] text-[#F4EFE5]'
+                            }`}
+                          >
+                            {item.badge}
+                          </span>
+                        )}
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
-        <div className="space-y-3 pt-4 border-t border-[var(--border-solid)]">
-          <div className="solid-muted rounded-2xl p-3">
-            <label className="block text-[11px] font-semibold uppercase tracking-wider opacity-70 mb-1">
-              Akun Aktif ({roleLabelId(currentUser.appRole)})
-            </label>
-            <select
-              value={currentUser.id}
-              onChange={(e) => setCurrentUserId(e.target.value)}
-              className="w-full bg-transparent text-sm font-bold outline-none cursor-pointer"
-            >
-              {allAccounts
-                .filter((s) => s.isActive)
-                .map((s) => (
-                  <option key={s.id} value={s.id} className="text-[#2B1A1F]">
-                    {s.shortName} — {s.position}
-                  </option>
-                ))}
-            </select>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={toggleTheme}
-              className="flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl solid-surface text-xs font-semibold hover:opacity-90 cursor-pointer"
-            >
-              {theme === 'light' ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
-              {theme === 'light' ? 'Mode Gelap' : 'Mode Terang'}
-            </button>
-            <Link
-              href="/login"
-              className="p-2 rounded-xl solid-surface hover:opacity-90"
-              title="Halaman Login"
-            >
-              <LogIn className="w-4 h-4" />
-            </Link>
-          </div>
+        <div className="pt-3 border-t border-[var(--border-solid)] px-2">
+          <p className="text-[11px] font-semibold text-[var(--text-secondary)] truncate">
+            {currentUser.fullName}
+          </p>
+          <p className="text-[11px] text-[var(--text-secondary)] opacity-80">
+            {roleLabelId(currentUser.appRole)} · {currentUser.position}
+          </p>
         </div>
       </aside>
 
-      {/* Mobile Top Bar (Liquid Glass) */}
-      <header className="md:hidden sticky top-2 mx-3 mt-2 z-30 glass-nav rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Link
-            href="/"
-            className="w-8 h-8 rounded-xl bg-[#B4492D] text-[#F3E9E4] flex items-center justify-center"
-            title="Beranda Mars Hub"
-          >
-            <Coffee className="w-4 h-4" />
-          </Link>
-          <div>
-            <p className="font-extrabold text-sm leading-none">Mars Hub</p>
-            <p className="text-[11px] opacity-75 mt-0.5">
-              {currentUser.shortName} · {roleLabelId(currentUser.appRole)}
-            </p>
+      {/* Main Column */}
+      <div className="flex-1 md:ml-72 flex flex-col min-w-0">
+        {/* Top Utility Header (Desktop & Mobile) */}
+        <header className="sticky top-2.5 md:top-4 z-30 mx-3 sm:mx-6 mt-2.5 md:mt-4">
+          <div className="glass-nav px-3.5 sm:px-4 py-2.5 flex items-center justify-between gap-2">
+            {/* Brand on Mobile / Breadcrumb Context on Desktop */}
+            <div className="flex items-center gap-2.5 min-w-0">
+              <Link href="/" className="md:hidden shrink-0" title="Beranda Mars Hub">
+                <MarsLogo size={32} />
+              </Link>
+              <div className="min-w-0">
+                <p className="md:hidden font-extrabold text-sm leading-tight truncate text-[var(--text-primary)]">
+                  Mars Hub
+                </p>
+                <p className="hidden md:block font-bold text-sm text-[var(--text-primary)] truncate">
+                  {mainNavItems.find((m) => m.href === pathname)?.label ??
+                    settingsItems.find((s) => s.href === pathname)?.label ??
+                    (pathname === '/impor-ekspor' ? 'Impor & Ekspor Excel' : 'Mars Hub')}
+                </p>
+                <p className="text-[11px] text-[var(--text-secondary)] truncate">
+                  {currentUser.shortName} · {roleLabelId(currentUser.appRole)}
+                </p>
+              </div>
+            </div>
+
+            {/* Right Controls: Bell Notifications + Combined Avatar (Account Switch & Theme) */}
+            <div className="flex items-center gap-2 shrink-0">
+              {/* Notification Bell */}
+              <div ref={bellRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBellOpen((o) => !o);
+                    setAvatarOpen(false);
+                  }}
+                  aria-label="Notifikasi"
+                  className="relative w-9 h-9 rounded-full solid-surface flex items-center justify-center hover:opacity-90 transition cursor-pointer"
+                >
+                  <Bell className="w-4 h-4 text-[var(--text-primary)]" />
+                  {totalNotifications > 0 && (
+                    <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#2F4948] text-[#F4EFE5] border border-[#E3C493] text-[10px] font-extrabold flex items-center justify-center tabular-nums">
+                      {totalNotifications}
+                    </span>
+                  )}
+                </button>
+
+                {bellOpen && (
+                  <div className="absolute right-0 mt-2 w-72 sm:w-80 solid-surface rounded-[18px] shadow-2xl p-3.5 z-50">
+                    <div className="flex items-center justify-between pb-2 mb-2 border-b border-[var(--border-solid)]">
+                      <span className="text-xs font-extrabold uppercase tracking-wider text-[var(--text-primary)]">
+                        Notifikasi Operasional
+                      </span>
+                      <span className="text-xs font-bold text-[var(--text-secondary)] tabular-nums">
+                        {totalNotifications} item
+                      </span>
+                    </div>
+
+                    {totalNotifications === 0 ? (
+                      <p className="text-xs text-[var(--text-secondary)] py-3 text-center">
+                        Semua operasional aman, tidak ada notifikasi tertunda.
+                      </p>
+                    ) : (
+                      <div className="space-y-2">
+                        {canAccessStok && stokBadgeCount > 0 && (
+                          <Link
+                            href="/stok"
+                            onClick={() => setBellOpen(false)}
+                            className="block p-2.5 rounded-xl solid-muted hover:opacity-90 transition"
+                          >
+                            <p className="text-xs font-bold text-[var(--text-primary)]">
+                              Stok & Transfer Divisi
+                            </p>
+                            <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+                              {stokBadgeCount} item menipis atau menunggu konfirmasi transfer.
+                            </p>
+                          </Link>
+                        )}
+                        {canAccessGudang && itemsToBuyCount > 0 && (
+                          <Link
+                            href="/gudang"
+                            onClick={() => setBellOpen(false)}
+                            className="block p-2.5 rounded-xl solid-muted hover:opacity-90 transition"
+                          >
+                            <p className="text-xs font-bold text-[var(--text-primary)]">
+                              Daftar Belanja Gudang
+                            </p>
+                            <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+                              {itemsToBuyCount} barang perlu dibeli untuk stok aman.
+                            </p>
+                          </Link>
+                        )}
+                        {canAccessJadwal && pendingLeavesCount > 0 && (
+                          <Link
+                            href="/libur"
+                            onClick={() => setBellOpen(false)}
+                            className="block p-2.5 rounded-xl solid-muted hover:opacity-90 transition"
+                          >
+                            <p className="text-xs font-bold text-[var(--text-primary)]">
+                              Pengajuan Libur Menunggu
+                            </p>
+                            <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+                              {pendingLeavesCount} pengajuan menunggu persetujuan.
+                            </p>
+                          </Link>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Combined Avatar Menu: Account Switcher + Theme + Settings */}
+              <div ref={avatarRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAvatarOpen((o) => !o);
+                    setBellOpen(false);
+                  }}
+                  aria-label="Menu akun dan tema"
+                  className="flex items-center gap-2 pl-1 pr-2 py-1 rounded-full solid-surface hover:opacity-90 transition cursor-pointer"
+                >
+                  <span
+                    className="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-extrabold text-[#F4EFE5] shrink-0"
+                    style={{ backgroundColor: currentUser.badgeColor || '#2F4948' }}
+                  >
+                    {initials}
+                  </span>
+                  <span className="hidden sm:inline text-xs font-bold text-[var(--text-primary)] max-w-[100px] truncate">
+                    {currentUser.shortName}
+                  </span>
+                  <ChevronDown className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
+                </button>
+
+                {avatarOpen && (
+                  <div className="absolute right-0 mt-2 w-72 solid-surface rounded-[18px] shadow-2xl p-3 z-50">
+                    {/* Active User Header */}
+                    <div className="flex items-center gap-2.5 pb-2.5 mb-2.5 border-b border-[var(--border-solid)]">
+                      <span
+                        className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-extrabold text-[#F4EFE5] shrink-0"
+                        style={{ backgroundColor: currentUser.badgeColor || '#2F4948' }}
+                      >
+                        {initials}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-extrabold text-[var(--text-primary)] truncate">
+                          {currentUser.fullName}
+                        </p>
+                        <p className="text-[11px] text-[var(--text-secondary)] truncate">
+                          {roleLabelId(currentUser.appRole)} · {currentUser.position}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Theme Toggle */}
+                    <button
+                      type="button"
+                      onClick={toggleTheme}
+                      className="w-full flex items-center justify-between px-3 py-2 rounded-xl solid-muted text-xs font-bold mb-2.5 cursor-pointer hover:opacity-90 transition"
+                    >
+                      <span className="flex items-center gap-2">
+                        {theme === 'light' ? (
+                          <Moon className="w-3.5 h-3.5 text-[#1B3B38]" />
+                        ) : (
+                          <Sun className="w-3.5 h-3.5 text-[#E3C493]" />
+                        )}
+                        <span>{theme === 'light' ? 'Mode Gelap' : 'Mode Terang'}</span>
+                      </span>
+                      <span className="text-[11px] text-[var(--text-secondary)]">
+                        {theme === 'light' ? 'Terang' : 'Gelap'}
+                      </span>
+                    </button>
+
+                    {/* Account Switcher */}
+                    <div className="mb-2.5">
+                      <p className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--text-secondary)] px-1 mb-1">
+                        Pindah Akun
+                      </p>
+                      <div className="max-h-44 overflow-y-auto space-y-1">
+                        {allAccounts
+                          .filter((s) => s.isActive)
+                          .map((acc) => {
+                            const selected = acc.id === currentUser.id;
+                            return (
+                              <button
+                                key={acc.id}
+                                type="button"
+                                onClick={() => {
+                                  setCurrentUserId(acc.id);
+                                  setAvatarOpen(false);
+                                }}
+                                className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-left text-xs transition cursor-pointer ${
+                                  selected
+                                    ? activeNavClass
+                                    : 'hover:bg-[var(--bg-solid-muted)] text-[var(--text-primary)]'
+                                }`}
+                              >
+                                <span className="truncate font-semibold">
+                                  {acc.shortName}{' '}
+                                  <span className="opacity-75 font-normal">({acc.position})</span>
+                                </span>
+                                {selected && <Check className="w-3.5 h-3.5 shrink-0" />}
+                              </button>
+                            );
+                          })}
+                      </div>
+                    </div>
+
+                    {/* Settings Links (useful on mobile & quick jump on desktop) */}
+                    {settingsItems.length > 0 && (
+                      <div className="pt-2 mb-2 border-t border-[var(--border-solid)] space-y-1">
+                        <p className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--text-secondary)] px-1">
+                          Pengaturan
+                        </p>
+                        {settingsItems.map((item) => {
+                          const Icon = item.icon;
+                          return (
+                            <Link
+                              key={item.href}
+                              href={item.href}
+                              onClick={() => setAvatarOpen(false)}
+                              className="flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-solid-muted)] transition"
+                            >
+                              <span className="flex items-center gap-2">
+                                <Icon className="w-3.5 h-3.5" />
+                                <span>{item.label}</span>
+                              </span>
+                              {item.badge > 0 && (
+                                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[#6A918A] text-[#F4EFE5]">
+                                  {item.badge}
+                                </span>
+                              )}
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {/* Login Page Link */}
+                    <Link
+                      href="/login"
+                      onClick={() => setAvatarOpen(false)}
+                      className="flex items-center justify-center gap-1.5 w-full py-2 rounded-xl solid-muted text-xs font-bold text-[var(--text-primary)] hover:opacity-90 transition"
+                    >
+                      <LogIn className="w-3.5 h-3.5" /> Halaman Login
+                    </Link>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
-        </div>
+        </header>
 
-        <div className="flex items-center gap-1.5">
-          {pathname !== '/' && (
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#B4492D]/15 text-[#B4492D] text-[11px] font-bold"
-            >
-              <Home className="w-3.5 h-3.5" /> Beranda
-            </Link>
-          )}
-          <select
-            aria-label="Ganti akun aktif"
-            value={currentUser.id}
-            onChange={(e) => setCurrentUserId(e.target.value)}
-            className="text-xs font-semibold solid-surface rounded-xl px-2 py-1.5 max-w-[110px]"
-          >
-            {allAccounts
-              .filter((s) => s.isActive)
-              .map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.shortName} ({s.position})
-                </option>
-              ))}
-          </select>
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label="Ganti tema"
-            className="p-2 rounded-xl solid-surface"
-          >
-            {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
-          </button>
-        </div>
-      </header>
+        {/* Main Content */}
+        <main className="flex-1 px-3 sm:px-6 pt-4 pb-28 md:py-5 max-w-7xl w-full mx-auto">
+          {children}
+        </main>
+      </div>
 
-      {/* Main Content */}
-      <main className="flex-1 md:ml-72 px-3 sm:px-6 pt-4 pb-24 md:py-6 max-w-7xl w-full mx-auto">
-        {pathname !== '/' && (
-          <div className="hidden md:flex items-center justify-between mb-4">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl solid-surface text-xs font-bold hover:border-[#B4492D] transition"
-            >
-              <Home className="w-3.5 h-3.5 text-[#B4492D]" /> Beranda Portal
-            </Link>
-            <span className="text-xs opacity-65">
-              Masuk sebagai <strong>{currentUser.fullName}</strong> ({roleLabelId(currentUser.appRole)})
-            </span>
-          </div>
-        )}
-        {children}
-      </main>
-
-      {/* Mobile Liquid Glass Bottom Navigation */}
-      <nav className="md:hidden fixed bottom-2.5 inset-x-3 z-30 glass-nav rounded-2xl px-1.5 py-1.5 flex items-center justify-around">
-        {mobileItems.map((item) => {
+      {/* Mobile Floating Pill Tab Bar (4 Main Menus) */}
+      <nav
+        aria-label="Navigasi bawah"
+        className="md:hidden fixed bottom-3 left-1/2 -translate-x-1/2 w-[calc(100%-24px)] max-w-md z-30 glass-nav !rounded-full px-2 py-1.5 flex items-center justify-around"
+      >
+        {mainNavItems.map((item) => {
           const Icon = item.icon;
           const active = pathname === item.href;
           return (
             <Link
               key={item.href}
               href={item.href}
-              className={`flex flex-col items-center gap-0.5 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold relative ${
-                active ? 'bg-[#B4492D] text-[#F3E9E4]' : 'text-[var(--text-primary)] opacity-80'
+              className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-2 rounded-full text-[11px] font-bold transition ${
+                active ? activeNavClass : 'text-[var(--text-primary)]'
               }`}
             >
-              <Icon className="w-4 h-4" />
-              <span className="truncate max-w-[64px]">
-                {item.label === 'Gudang & Belanja'
-                  ? 'Gudang'
-                  : item.label === 'Stok Opname'
-                    ? 'Stok'
-                    : item.label}
-              </span>
-              {item.badge > 0 && (
-                <span className="absolute -top-0.5 right-1 w-2 h-2 rounded-full bg-[#E89B6C]" />
-              )}
+              <Icon className="w-4 h-4 shrink-0" />
+              <span className="truncate">{item.label}</span>
             </Link>
           );
         })}

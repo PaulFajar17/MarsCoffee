@@ -2,85 +2,134 @@
 
 :root,
 [data-theme="light"] {
-  --mars-terracotta: #B4492D;
-  --mars-caramel: #E89B6C;
-  --mars-cream: #F3E9E4;
-  --mars-roast: #2B1A1F;
-  --mars-sage: #7BA7A0;
+  /* Brand Palette */
+  --mars-forest: #2F4948;
+  --mars-gold: #C1AB71;
+  --mars-obsidian: #0C1116;
+  --mars-moss: #606853;
+  --mars-olive: #928A63;
 
-  --bg-app: #F3E9E4;
-  --bg-solid: #FFFFFF;
-  --bg-solid-muted: #FAF5F2;
-  --border-solid: #E2D4CC;
-  --text-primary: #2B1A1F;
-  --text-secondary: #685157;
+  /* Light Mode Surfaces & Text */
+  --bg-app: #F4EFE5;
+  --bg-solid: #F6F5EE;
+  --bg-solid-muted: #ECE6D8;
+  --border-solid: #D6CEBE;
+  --text-primary: #1B3B38;
+  --text-secondary: #485F5A;
 
-  --glass-bg: rgba(255, 250, 247, 0.72);
-  --glass-border: rgba(255, 255, 255, 0.65);
-  --glass-shadow: 0 12px 36px -8px rgba(43, 26, 31, 0.14);
+  /* Botanical Accent */
+  --accent-primary: #1B3B38;
+  --accent-primary-fg: #F4EFE5;
+  --accent-sage: #6A918A;
+  --accent-sage-soft: #8FA59B;
+  --accent-gold: #C1AB71;
+  --accent-highlight: #E5DEC9;
+
+  /* Liquid Glass (Light) */
+  --glass-bg: rgba(246, 245, 238, 0.78);
+  --glass-border: rgba(255, 255, 255, 0.85);
+  --glass-shadow: 0 12px 32px rgba(12, 17, 22, 0.22);
+
+  /* Orbit Shift Segment Colors */
+  --orbit-morning: #2F4948;
+  --orbit-mid: #6A918A;
+  --orbit-evening: #C1AB71;
+  --orbit-evening-text: #1B3B38;
 }
 
 [data-theme="dark"] {
-  --mars-terracotta: #B4492D;
-  --mars-caramel: #E89B6C;
-  --mars-cream: #F3E9E4;
-  --mars-roast: #2B1A1F;
-  --mars-sage: #7BA7A0;
+  /* Brand Palette */
+  --mars-forest: #2F4948;
+  --mars-gold: #C1AB71;
+  --mars-obsidian: #0C1116;
+  --mars-moss: #606853;
+  --mars-olive: #928A63;
 
-  --bg-app: #190F12;
-  --bg-solid: #24161A;
-  --bg-solid-muted: #2B1A1F;
-  --border-solid: #3F2930;
-  --text-primary: #F3E9E4;
-  --text-secondary: #C8B5AE;
+  /* Dark Mode Surfaces & Text */
+  --bg-app: #132927;
+  --bg-solid: #1D3431;
+  --bg-solid-muted: #243D39;
+  --border-solid: rgba(227, 196, 147, 0.22);
+  --text-primary: #F4EFE5;
+  --text-secondary: #D0C7AB;
 
-  --glass-bg: rgba(43, 26, 31, 0.74);
-  --glass-border: rgba(232, 155, 108, 0.22);
-  --glass-shadow: 0 14px 40px -10px rgba(0, 0, 0, 0.55);
+  /* Botanical Accent */
+  --accent-primary: #E3C493;
+  --accent-primary-fg: #0C1116;
+  --accent-sage: #6A918A;
+  --accent-sage-soft: #8FA59B;
+  --accent-gold: #E3C493;
+  --accent-highlight: #44574B;
+
+  /* Liquid Glass (Dark: #243D39 at 68% alpha) */
+  --glass-bg: rgba(36, 61, 57, 0.68);
+  --glass-border: rgba(227, 196, 147, 0.28);
+  --glass-shadow: 0 12px 32px rgba(12, 17, 22, 0.22);
+
+  /* Orbit Shift Segment Colors */
+  --orbit-morning: #3F7670;
+  --orbit-mid: #6A918A;
+  --orbit-evening: #E3C493;
+  --orbit-evening-text: #0C1116;
 }
 
 body {
   background-color: var(--bg-app);
   background-image:
-    radial-gradient(circle at 8% 10%, rgba(180, 73, 45, 0.12), transparent 36%),
-    radial-gradient(circle at 92% 18%, rgba(123, 167, 160, 0.14), transparent 38%),
-    radial-gradient(circle at 75% 88%, rgba(232, 155, 108, 0.14), transparent 42%);
+    radial-gradient(circle at 10% 8%, rgba(193, 171, 113, 0.22), transparent 40%),
+    radial-gradient(circle at 88% 14%, rgba(106, 145, 138, 0.24), transparent 42%),
+    radial-gradient(circle at 78% 88%, rgba(143, 165, 155, 0.2), transparent 44%),
+    radial-gradient(circle at 18% 82%, rgba(193, 171, 113, 0.16), transparent 38%);
   background-attachment: fixed;
   color: var(--text-primary);
   font-family: var(--font-plus-jakarta), system-ui, -apple-system, sans-serif;
 }
 
-/* Liquid Glass: khusus navigasi, kartu shift aktif, dan popup/modal */
-.glass-nav {
-  background: var(--glass-bg);
-  backdrop-filter: blur(20px) saturate(1.45);
-  -webkit-backdrop-filter: blur(20px) saturate(1.45);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-shadow);
+[data-theme="dark"] body {
+  background-image:
+    radial-gradient(circle at 10% 8%, rgba(227, 196, 147, 0.14), transparent 40%),
+    radial-gradient(circle at 88% 14%, rgba(106, 145, 138, 0.18), transparent 42%),
+    radial-gradient(circle at 78% 88%, rgba(68, 87, 75, 0.28), transparent 46%),
+    radial-gradient(circle at 18% 82%, rgba(193, 171, 113, 0.1), transparent 38%);
 }
 
-.glass-hero {
-  background: linear-gradient(
-    135deg,
-    rgba(180, 73, 45, 0.16) 0%,
-    var(--glass-bg) 52%,
-    rgba(123, 167, 160, 0.15) 100%
-  );
-  backdrop-filter: blur(22px) saturate(1.5);
-  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+/* Liquid Glass: hanya pada kartu utama dan navigasi (maksimal 2 lapis) */
+.glass-nav {
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px) saturate(135%);
+  -webkit-backdrop-filter: blur(20px) saturate(135%);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow);
+  border-radius: 18px;
+}
+
+.glass-card {
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px) saturate(135%);
+  -webkit-backdrop-filter: blur(20px) saturate(135%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  border-radius: 18px;
+}
+
+/* Alias kompatibilitas untuk komponen yang masih memakai glass-hero / glass-modal */
+.glass-hero {
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px) saturate(135%);
+  -webkit-backdrop-filter: blur(20px) saturate(135%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  border-radius: 18px;
 }
 
 .glass-modal {
-  background: var(--glass-bg);
-  backdrop-filter: blur(24px) saturate(1.55);
-  -webkit-backdrop-filter: blur(24px) saturate(1.55);
+  background: var(--bg-solid);
   border: 1px solid var(--glass-border);
-  box-shadow: 0 24px 60px -12px rgba(20, 10, 14, 0.45);
+  box-shadow: var(--glass-shadow);
+  border-radius: 18px;
 }
 
-/* Tabel, grid, dan daftar dibuat solid */
+/* Tabel, grid, daftar, dan sub-elemen di dalam kartu dibuat solid (tanpa blur berlapis) */
 .solid-surface {
   background-color: var(--bg-solid);
   border: 1px solid var(--border-solid);
@@ -91,6 +140,32 @@ body {
   background-color: var(--bg-solid-muted);
   border: 1px solid var(--border-solid);
   color: var(--text-primary);
+}
+
+/* Skala Tipografi */
+.kpi-value {
+  font-size: clamp(1.75rem, 2.4vw, 2.125rem); /* 28px - 34px */
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.section-title {
+  font-size: clamp(1.125rem, 1.5vw, 1.375rem); /* 18px - 22px */
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.label-text {
+  font-size: 0.75rem; /* 12px */
+  line-height: 1.35;
+}
+
+@media (min-width: 640px) {
+  .label-text {
+    font-size: 0.875rem; /* 14px */
+  }
 }
 
 .tabular-nums {

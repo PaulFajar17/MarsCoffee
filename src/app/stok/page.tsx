@@ -60,6 +60,7 @@ export default function StokOpnamePage() {
   const [division, setDivision] = useState<Division>(initialDiv);
   const [selectedPeriodId, setSelectedPeriodId] = useState<string>('');
   const [levelFilter, setLevelFilter] = useState<StockLevel | 'all'>('all');
+  const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [activeTab, setActiveTab] = useState<StokViewTab>('ringkasan');
   const [searchQuery, setSearchQuery] = useState('');
   const [onlyLowStock, setOnlyLowStock] = useState(false);
@@ -112,17 +113,26 @@ export default function StokOpnamePage() {
     [getDivisionSummary, division, activePeriod.id],
   );
 
+  const categories = useMemo(() => {
+    const set = new Set<string>();
+    for (const row of summaryRows) {
+      if (row.item.category) set.add(row.item.category);
+    }
+    return Array.from(set).sort();
+  }, [summaryRows]);
+
   const filteredSummary = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return summaryRows.filter((row) => {
       if (levelFilter !== 'all' && row.item.stockLevel !== levelFilter) return false;
+      if (categoryFilter !== 'all' && row.item.category !== categoryFilter) return false;
       if (onlyLowStock && !row.isLowStock) return false;
       if (q && !row.item.name.toLowerCase().includes(q) && !row.item.category.toLowerCase().includes(q)) {
         return false;
       }
       return true;
     });
-  }, [summaryRows, levelFilter, onlyLowStock, searchQuery]);
+  }, [summaryRows, levelFilter, categoryFilter, onlyLowStock, searchQuery]);
 
   // Grouped for Opname Cepat (one-hand mobile mode)
   const quickGrouped = useMemo(() => {
@@ -168,7 +178,7 @@ export default function StokOpnamePage() {
   if (!canBar && !canKitchen) {
     return (
       <div className="solid-surface rounded-3xl p-8 text-center space-y-2">
-        <Lock className="w-8 h-8 text-[#B4492D] mx-auto" />
+        <Lock className="w-8 h-8 text-[var(--text-primary)] mx-auto" />
         <h1 className="text-lg font-extrabold">Akses Stok Opname Dibatasi</h1>
         <p className="text-sm opacity-75">
           Peran Anda saat ini tidak memiliki izin membuka modul Stok Opname. Hubungi Admin bila diperlukan.
@@ -318,7 +328,7 @@ export default function StokOpnamePage() {
                   setLevelFilter('all');
                 }}
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
-                  division === 'bar' ? 'bg-[#B4492D] text-white' : 'opacity-75'
+                  division === 'bar' ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]' : 'opacity-75'
                 }`}
               >
                 Bar (Central & Use)
@@ -333,7 +343,7 @@ export default function StokOpnamePage() {
                   setLevelFilter('all');
                 }}
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
-                  division === 'kitchen' ? 'bg-[#B4492D] text-white' : 'opacity-75'
+                  division === 'kitchen' ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]' : 'opacity-75'
                 }`}
               >
                 Kitchen (Central, Prep, Use)
@@ -344,7 +354,7 @@ export default function StokOpnamePage() {
       </div>
 
       {toast && (
-        <div className="solid-surface rounded-2xl px-4 py-2.5 text-xs font-bold text-[#7BA7A0] flex items-center justify-between">
+        <div className="solid-surface rounded-2xl px-4 py-2.5 text-xs font-bold text-[var(--accent-sage)] flex items-center justify-between">
           <span>{toast}</span>
           <button type="button" onClick={() => setToast(null)} className="opacity-70 cursor-pointer">
             <X className="w-3.5 h-3.5" />
@@ -356,7 +366,7 @@ export default function StokOpnamePage() {
       {incomingTransfers.length > 0 && (
         <div className="glass-hero rounded-3xl p-4 sm:p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-2 text-sm font-extrabold text-[#B4492D]">
+            <span className="inline-flex items-center gap-2 text-sm font-extrabold text-[var(--text-primary)]">
               <PackageCheck className="w-4 h-4" />
               {incomingTransfers.length} Kiriman Gudang Menunggu Diterima di Central{' '}
               {division === 'bar' ? 'Bar' : 'Kitchen'}
@@ -373,7 +383,7 @@ export default function StokOpnamePage() {
                   <div>
                     <p className="text-sm font-bold">{target?.name ?? tr.targetItemId}</p>
                     <p className="text-xs opacity-75">
-                      Jumlah: <strong className="text-[#B4492D]">{tr.quantity} {tr.unit}</strong> ·
+                      Jumlah: <strong className="text-[var(--text-primary)]">{tr.quantity} {tr.unit}</strong> ·
                       Dikirim {tr.issuedBy} ({tr.issuedDate})
                     </p>
                   </div>
@@ -386,7 +396,7 @@ export default function StokOpnamePage() {
                           `${target?.name ?? 'Barang'} (${tr.quantity} ${tr.unit}) dikonfirmasi masuk Central.`,
                         );
                       }}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#7BA7A0] text-[#F3E9E4] text-xs font-bold cursor-pointer"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[var(--accent-sage)] text-[#F4EFE5] text-xs font-bold cursor-pointer"
                     >
                       <Check className="w-3.5 h-3.5" /> Terima ke Central
                     </button>
@@ -425,7 +435,7 @@ export default function StokOpnamePage() {
             <button
               type="button"
               onClick={handleExportPeriod}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl solid-muted text-xs font-bold hover:border-[#B4492D] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl solid-muted text-xs font-bold hover:border-[var(--accent-primary)] cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" /> Ekspor Periode
             </button>
@@ -437,7 +447,7 @@ export default function StokOpnamePage() {
                   setNextPeriodName(`Periode ${todayWib}`);
                   setShowClosePeriod(true);
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#2B1A1F] text-[#F3E9E4] dark:bg-[#E89B6C] dark:text-[#2B1A1F] text-xs font-bold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] text-xs font-bold cursor-pointer"
               >
                 <Archive className="w-3.5 h-3.5" /> Tutup Periode
               </button>
@@ -450,7 +460,7 @@ export default function StokOpnamePage() {
               type="button"
               onClick={() => setActiveTab('ringkasan')}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
-                activeTab === 'ringkasan' ? 'bg-[#B4492D] text-white' : 'opacity-75'
+                activeTab === 'ringkasan' ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]' : 'opacity-75'
               }`}
             >
               <ClipboardList className="w-3.5 h-3.5" /> Ringkasan
@@ -459,7 +469,7 @@ export default function StokOpnamePage() {
               type="button"
               onClick={() => setActiveTab('opname_cepat')}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
-                activeTab === 'opname_cepat' ? 'bg-[#B4492D] text-white' : 'opacity-75'
+                activeTab === 'opname_cepat' ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]' : 'opacity-75'
               }`}
             >
               <Smartphone className="w-3.5 h-3.5" /> Opname Cepat
@@ -468,7 +478,7 @@ export default function StokOpnamePage() {
               type="button"
               onClick={() => setActiveTab('riwayat')}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
-                activeTab === 'riwayat' ? 'bg-[#B4492D] text-white' : 'opacity-75'
+                activeTab === 'riwayat' ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]' : 'opacity-75'
               }`}
             >
               <History className="w-3.5 h-3.5" /> Riwayat
@@ -482,7 +492,7 @@ export default function StokOpnamePage() {
               type="button"
               onClick={() => setActiveTab('pengaturan')}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
-                activeTab === 'pengaturan' ? 'bg-[#B4492D] text-white' : 'opacity-75'
+                activeTab === 'pengaturan' ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]' : 'opacity-75'
               }`}
             >
               <Settings2 className="w-3.5 h-3.5" /> Batas Min & Tare
@@ -497,7 +507,7 @@ export default function StokOpnamePage() {
                 type="button"
                 onClick={() => setLevelFilter('all')}
                 className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer ${
-                  levelFilter === 'all' ? 'bg-[#2B1A1F] text-white dark:bg-[#E89B6C] dark:text-[#2B1A1F]' : 'opacity-75'
+                  levelFilter === 'all' ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]' : 'opacity-75'
                 }`}
               >
                 Semua Level
@@ -508,7 +518,7 @@ export default function StokOpnamePage() {
                   type="button"
                   onClick={() => setLevelFilter(lv)}
                   className={`px-3 py-1 rounded-lg text-xs font-bold uppercase cursor-pointer ${
-                    levelFilter === lv ? 'bg-[#B4492D] text-white' : 'opacity-75'
+                    levelFilter === lv ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]' : 'opacity-75'
                   }`}
                 >
                   {lv}
@@ -521,7 +531,7 @@ export default function StokOpnamePage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari nama barang / kategori..."
-              className="flex-1 min-w-[180px] solid-muted rounded-xl px-3 py-1.5 text-xs outline-none focus:border-[#B4492D]"
+              className="flex-1 min-w-[180px] solid-muted rounded-xl px-3 py-1.5 text-xs outline-none focus:border-[var(--accent-primary)]"
             />
 
             <label className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl solid-muted cursor-pointer">
@@ -529,17 +539,159 @@ export default function StokOpnamePage() {
                 type="checkbox"
                 checked={onlyLowStock}
                 onChange={(e) => setOnlyLowStock(e.target.checked)}
-                className="accent-[#B4492D]"
+                className="accent-[var(--accent-primary)]"
               />
               Stok Menipis Saja
             </label>
+          </div>
+        )}
+
+        {/* Filter Pil Kategori */}
+        {(activeTab === 'ringkasan' || activeTab === 'opname_cepat') && categories.length > 0 && (
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+            <button
+              type="button"
+              onClick={() => setCategoryFilter('all')}
+              className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${
+                categoryFilter === 'all'
+                  ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]'
+                  : 'solid-muted text-[var(--text-secondary)]'
+              }`}
+            >
+              Semua Kategori
+            </button>
+            {categories.map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setCategoryFilter(cat)}
+                className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${
+                  categoryFilter === cat
+                    ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]'
+                    : 'solid-muted text-[var(--text-secondary)]'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
           </div>
         )}
       </div>
 
       {/* TAB 1: RINGKASAN & SELISIH */}
       {activeTab === 'ringkasan' && (
-        <div className="solid-surface rounded-3xl p-4 sm:p-5 overflow-x-auto">
+        <>
+          {/* Mobile Cards: Filter pil kategori, pencarian, tombol -/+ besar, angka bisa diketik */}
+          <div className="md:hidden space-y-3">
+            {isPeriodOpen && Object.values(quickInputs).some((v) => v.trim() !== '') && (
+              <button
+                type="button"
+                onClick={handleSaveQuickOpname}
+                className="w-full py-3 rounded-2xl bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] text-sm font-extrabold shadow-md cursor-pointer"
+              >
+                Simpan Hitung Fisik
+              </button>
+            )}
+            {filteredSummary.map((row) => {
+              const it = row.item;
+              const isUse = it.stockLevel === 'use';
+              const valStr = quickInputs[it.id] ?? '';
+              const step = isUse ? 50 : 1;
+              return (
+                <div key={it.id} className="solid-surface rounded-[18px] p-3.5 space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-bold text-sm text-[var(--text-primary)] leading-snug">
+                        {it.name}
+                      </p>
+                      <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                        {it.category} · <span className="uppercase font-bold">{it.stockLevel}</span>{' '}
+                        · Sistem: <strong className="tabular-nums">{row.systemStock} {it.unit}</strong>
+                      </p>
+                    </div>
+                    {row.isLowStock && (
+                      <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--accent-highlight)] text-[var(--text-primary)] text-[10px] font-bold">
+                        <AlertTriangle className="w-3 h-3" /> Menipis
+                      </span>
+                    )}
+                  </div>
+
+                  {isPeriodOpen && (
+                    <>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          aria-label={`Kurangi ${it.name}`}
+                          onClick={() => {
+                            const cur = Number(valStr || row.systemStock) || 0;
+                            setQuickInputs((prev) => ({
+                              ...prev,
+                              [it.id]: String(Math.max(0, roundQty(cur - step))),
+                            }));
+                          }}
+                          className="w-12 h-12 rounded-2xl solid-muted text-xl font-extrabold cursor-pointer active:scale-95 shrink-0"
+                        >
+                          -
+                        </button>
+                        <input
+                          type="number"
+                          inputMode="decimal"
+                          step="any"
+                          value={valStr}
+                          onChange={(e) =>
+                            setQuickInputs((prev) => ({ ...prev, [it.id]: e.target.value }))
+                          }
+                          placeholder={String(row.latestPhysicalQty ?? row.systemStock)}
+                          aria-label={`Hitung fisik ${it.name}`}
+                          className="flex-1 min-w-0 h-12 solid-muted rounded-2xl px-3 text-center text-lg font-extrabold tabular-nums outline-none"
+                        />
+                        <button
+                          type="button"
+                          aria-label={`Tambah ${it.name}`}
+                          onClick={() => {
+                            const cur = Number(valStr || row.systemStock) || 0;
+                            setQuickInputs((prev) => ({
+                              ...prev,
+                              [it.id]: String(roundQty(cur + step)),
+                            }));
+                          }}
+                          className="w-12 h-12 rounded-2xl solid-muted text-xl font-extrabold cursor-pointer active:scale-95 shrink-0"
+                        >
+                          +
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => openTxModal(it, 'in')}
+                          className="py-1.5 rounded-xl solid-muted text-xs font-bold cursor-pointer"
+                        >
+                          +Masuk
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openTxModal(it, 'out')}
+                          className="py-1.5 rounded-xl solid-muted text-xs font-bold cursor-pointer"
+                        >
+                          -Keluar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openTxModal(it, 'waste')}
+                          className="py-1.5 rounded-xl solid-muted text-xs font-bold cursor-pointer"
+                        >
+                          Waste
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="hidden md:block solid-surface rounded-3xl p-4 sm:p-5 overflow-x-auto">
           <table className="w-full text-xs sm:text-sm border-collapse min-w-[780px]">
             <thead>
               <tr className="text-[11px] uppercase opacity-65 border-b border-[var(--border-solid)]">
@@ -560,7 +712,7 @@ export default function StokOpnamePage() {
               {filteredSummary.map((row) => {
                 const it = row.item;
                 return (
-                  <tr key={it.id} className="border-b border-[var(--border-solid)] hover:bg-[#B4492D]/5">
+                  <tr key={it.id} className="border-b border-[var(--border-solid)] hover:bg-[var(--accent-highlight)]/30">
                     <td className="py-3 pr-3">
                       <div className="flex items-center gap-2">
                         <div>
@@ -573,7 +725,7 @@ export default function StokOpnamePage() {
                           </p>
                         </div>
                         {row.isLowStock && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#B4492D]/15 text-[#B4492D] text-[10px] font-bold">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--accent-highlight)] text-[var(--text-primary)] text-[10px] font-bold">
                             <AlertTriangle className="w-3 h-3" /> Menipis
                           </span>
                         )}
@@ -585,7 +737,7 @@ export default function StokOpnamePage() {
                       </span>
                     </td>
                     <td className="py-3 px-2 text-right tabular-nums">{row.openingBalance}</td>
-                    <td className="py-3 px-2 text-right tabular-nums text-[#7BA7A0] font-semibold">
+                    <td className="py-3 px-2 text-right tabular-nums text-[var(--accent-sage)] font-semibold">
                       +{row.inQty}
                     </td>
                     <td className="py-3 px-2 text-right tabular-nums">{row.outQty}</td>
@@ -602,9 +754,9 @@ export default function StokOpnamePage() {
                         row.varianceQty === null
                           ? 'opacity-50'
                           : row.varianceQty < 0
-                            ? 'text-[#B4492D]'
+                            ? 'text-[var(--text-primary)]'
                             : row.varianceQty > 0
-                              ? 'text-[#7BA7A0]'
+                              ? 'text-[var(--accent-sage)]'
                               : ''
                       }`}
                     >
@@ -622,28 +774,28 @@ export default function StokOpnamePage() {
                         <button
                           type="button"
                           onClick={() => openTxModal(it, 'in')}
-                          className="px-2 py-1 rounded-lg solid-muted hover:border-[#7BA7A0] text-[11px] font-bold cursor-pointer"
+                          className="px-2 py-1 rounded-lg solid-muted hover:border-[var(--accent-sage)] text-[11px] font-bold cursor-pointer"
                         >
                           +Masuk
                         </button>
                         <button
                           type="button"
                           onClick={() => openTxModal(it, 'out')}
-                          className="px-2 py-1 rounded-lg solid-muted hover:border-[#B4492D] text-[11px] font-bold cursor-pointer"
+                          className="px-2 py-1 rounded-lg solid-muted hover:border-[var(--accent-primary)] text-[11px] font-bold cursor-pointer"
                         >
                           -Keluar
                         </button>
                         <button
                           type="button"
                           onClick={() => openTxModal(it, 'waste')}
-                          className="px-2 py-1 rounded-lg solid-muted hover:border-[#E89B6C] text-[11px] font-bold cursor-pointer"
+                          className="px-2 py-1 rounded-lg solid-muted hover:border-[var(--accent-gold)] text-[11px] font-bold cursor-pointer"
                         >
                           Waste
                         </button>
                         <button
                           type="button"
                           onClick={() => openTxModal(it, 'correction')}
-                          className="px-2 py-1 rounded-lg bg-[#B4492D]/10 text-[#B4492D] text-[11px] font-bold cursor-pointer"
+                          className="px-2 py-1 rounded-lg bg-[var(--accent-highlight)]/60 text-[var(--text-primary)] text-[11px] font-bold cursor-pointer"
                         >
                           Koreksi
                         </button>
@@ -655,6 +807,7 @@ export default function StokOpnamePage() {
             </tbody>
           </table>
         </div>
+        </>
       )}
 
       {/* TAB 2: MODE OPNAME CEPAT (RAMAH SATU TANGAN DI HP) */}
@@ -663,7 +816,7 @@ export default function StokOpnamePage() {
           <div className="glass-hero rounded-3xl p-4 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-extrabold flex items-center gap-2">
-                <Scale className="w-4 h-4 text-[#B4492D]" /> Mode Opname Cepat (Satu Tangan)
+                <Scale className="w-4 h-4 text-[var(--text-primary)]" /> Mode Opname Cepat (Satu Tangan)
               </h2>
               <p className="text-xs opacity-75">
                 Level <strong>USE</strong>: masukkan angka timbangan beserta wadah — sistem otomatis mengurangi Berat Botol/Wadah.
@@ -673,7 +826,7 @@ export default function StokOpnamePage() {
               <button
                 type="button"
                 onClick={handleSaveQuickOpname}
-                className="w-full sm:w-auto px-5 py-3 rounded-2xl bg-[#B4492D] text-[#F3E9E4] text-sm font-extrabold shadow-md hover:opacity-95 cursor-pointer"
+                className="w-full sm:w-auto px-5 py-3 rounded-2xl bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] text-sm font-extrabold shadow-md hover:opacity-95 cursor-pointer"
               >
                 Simpan Hitung Fisik
               </button>
@@ -682,7 +835,7 @@ export default function StokOpnamePage() {
 
           {quickGrouped.map(([groupLabel, rows]) => (
             <div key={groupLabel} className="solid-surface rounded-3xl p-4 space-y-3">
-              <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#B4492D]">
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-[var(--text-primary)]">
                 {groupLabel}
               </h3>
               <div className="space-y-2.5">
@@ -718,8 +871,8 @@ export default function StokOpnamePage() {
                           <span
                             className={`text-xs font-extrabold px-2.5 py-1 rounded-full tabular-nums ${
                               liveDiff < 0
-                                ? 'bg-[#B4492D]/15 text-[#B4492D]'
-                                : 'bg-[#7BA7A0]/20 text-[#2B1A1F] dark:text-[#F3E9E4]'
+                                ? 'bg-[var(--accent-highlight)] text-[var(--text-primary)]'
+                                : 'bg-[var(--accent-sage)]/20 text-[#2B1A1F] dark:text-[#F3E9E4]'
                             }`}
                           >
                             Selisih: {liveDiff > 0 ? `+${liveDiff}` : liveDiff}
@@ -756,7 +909,7 @@ export default function StokOpnamePage() {
                               ? `Timbangan + wadah (${it.unit})`
                               : `Hitung fisik (${it.unit})`
                           }
-                          className="flex-1 h-12 solid-surface rounded-2xl px-4 text-center text-lg font-extrabold tabular-nums outline-none focus:border-[#B4492D]"
+                          className="flex-1 h-12 solid-surface rounded-2xl px-4 text-center text-lg font-extrabold tabular-nums outline-none focus:border-[var(--accent-primary)]"
                         />
                         <button
                           type="button"
@@ -775,7 +928,7 @@ export default function StokOpnamePage() {
                       </div>
 
                       {isUse && netPreview !== null && (
-                        <p className="text-xs font-semibold text-[#7BA7A0] tabular-nums">
+                        <p className="text-xs font-semibold text-[var(--accent-sage)] tabular-nums">
                           Berat bersih: {valStr} - {it.containerTareWeight ?? 0} ={' '}
                           <strong>{netPreview} {it.unit}</strong>
                         </p>
@@ -795,7 +948,7 @@ export default function StokOpnamePage() {
           {/* Persetujuan Koreksi (Captain Bar / Head Chef / Admin) */}
           {pendingCorrections.length > 0 && (
             <div className="glass-hero rounded-3xl p-4 sm:p-5 space-y-3">
-              <h2 className="text-sm font-extrabold text-[#B4492D]">
+              <h2 className="text-sm font-extrabold text-[var(--text-primary)]">
                 {pendingCorrections.length} Pengajuan Koreksi Menunggu Persetujuan
               </h2>
               <div className="space-y-2">
@@ -824,7 +977,7 @@ export default function StokOpnamePage() {
                               reviewCorrectionRequest({ txId: tx.id, decision: 'approved' });
                               setToast(`Koreksi "${it?.name}" disetujui.`);
                             }}
-                            className="px-3 py-1.5 rounded-xl bg-[#7BA7A0] text-[#F3E9E4] text-xs font-bold cursor-pointer"
+                            className="px-3 py-1.5 rounded-xl bg-[var(--accent-sage)] text-[#F4EFE5] text-xs font-bold cursor-pointer"
                           >
                             Setujui
                           </button>
@@ -838,7 +991,7 @@ export default function StokOpnamePage() {
                               });
                               setToast(`Koreksi "${it?.name}" ditolak.`);
                             }}
-                            className="px-3 py-1.5 rounded-xl solid-muted text-xs font-bold text-[#B4492D] cursor-pointer"
+                            className="px-3 py-1.5 rounded-xl solid-muted text-xs font-bold text-[var(--text-primary)] cursor-pointer"
                           >
                             Tolak
                           </button>
@@ -859,7 +1012,7 @@ export default function StokOpnamePage() {
           <div className="solid-surface rounded-3xl p-4 sm:p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2 text-xs font-bold opacity-75">
-                <Lock className="w-3.5 h-3.5 text-[#7BA7A0]" />
+                <Lock className="w-3.5 h-3.5 text-[var(--accent-sage)]" />
                 Riwayat tidak dapat dihapus. Kesalahan dicatat sebagai entri koreksi baru.
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -933,10 +1086,10 @@ export default function StokOpnamePage() {
                           <span
                             className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                               tx.approvalStatus === 'approved'
-                                ? 'bg-[#7BA7A0]/20'
+                                ? 'bg-[var(--accent-sage)]/20'
                                 : tx.approvalStatus === 'pending'
                                   ? 'bg-[#E89B6C]/30'
-                                  : 'bg-[#B4492D]/20 text-[#B4492D]'
+                                  : 'bg-[#B4492D]/20 text-[var(--text-primary)]'
                             }`}
                           >
                             {tx.approvalStatus}
@@ -958,7 +1111,7 @@ export default function StokOpnamePage() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-extrabold flex items-center gap-2">
-                <SlidersHorizontal className="w-4 h-4 text-[#B4492D]" /> Batas Minimum & Berat Wadah
+                <SlidersHorizontal className="w-4 h-4 text-[var(--text-primary)]" /> Batas Minimum & Berat Wadah
               </h2>
               <p className="text-xs opacity-70">
                 Karena batas minimum tidak tersedia di file Excel asli, isi nilai minimum tiap barang di sini.
@@ -981,7 +1134,7 @@ export default function StokOpnamePage() {
                     isActive: true,
                   })
                 }
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#B4492D] text-white text-xs font-bold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] text-xs font-bold cursor-pointer"
               >
                 <Plus className="w-4 h-4" /> Tambah Barang {division === 'bar' ? 'Bar' : 'Kitchen'}
               </button>
@@ -998,7 +1151,7 @@ export default function StokOpnamePage() {
                   <p className="font-bold text-sm">{item.name}</p>
                   <p className="text-xs opacity-70">
                     {item.stockLevel?.toUpperCase()} · {item.unit} · Batas Min:{' '}
-                    <strong className="text-[#B4492D]">{item.minStock}</strong>
+                    <strong className="text-[var(--text-primary)]">{item.minStock}</strong>
                     {item.stockLevel === 'use'
                       ? ` · Tare Wadah: ${item.containerTareWeight ?? 0} ${item.unit}`
                       : ''}
@@ -1008,7 +1161,7 @@ export default function StokOpnamePage() {
                   <button
                     type="button"
                     onClick={() => setEditingItem(item)}
-                    className="px-3 py-1.5 rounded-xl solid-surface text-xs font-bold hover:border-[#B4492D] cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl solid-surface text-xs font-bold hover:border-[var(--accent-primary)] cursor-pointer"
                   >
                     Atur
                   </button>
@@ -1053,7 +1206,7 @@ export default function StokOpnamePage() {
                     setTxNeedsNegConfirm(false);
                   }}
                   className={`py-1.5 rounded-lg text-xs font-bold capitalize cursor-pointer ${
-                    txType === tp ? 'bg-[#B4492D] text-white' : 'opacity-75'
+                    txType === tp ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]' : 'opacity-75'
                   }`}
                 >
                   {tp === 'in'
@@ -1082,7 +1235,7 @@ export default function StokOpnamePage() {
                   className="w-full solid-muted rounded-xl px-3 py-2 text-sm tabular-nums"
                 />
                 {txGrossWeight !== '' && (
-                  <p className="text-[11px] font-bold text-[#7BA7A0]">
+                  <p className="text-[11px] font-bold text-[var(--accent-sage)]">
                     Sisa Bersih ={' '}
                     {computeUseNetWeight(
                       Number(txGrossWeight),
@@ -1133,7 +1286,7 @@ export default function StokOpnamePage() {
             </div>
 
             {txNeedsNegConfirm && (
-              <label className="flex items-start gap-2 text-xs font-bold text-[#B4492D] solid-surface rounded-2xl p-3 cursor-pointer">
+              <label className="flex items-start gap-2 text-xs font-bold text-[var(--text-primary)] solid-surface rounded-2xl p-3 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={txAllowNeg}
@@ -1147,7 +1300,7 @@ export default function StokOpnamePage() {
             )}
 
             {txError && (
-              <p className="text-xs font-bold text-[#B4492D] bg-[#B4492D]/10 rounded-xl p-2.5">
+              <p className="text-xs font-bold text-[var(--text-primary)] bg-[var(--accent-highlight)]/60 rounded-xl p-2.5">
                 {txError}
               </p>
             )}
@@ -1162,7 +1315,7 @@ export default function StokOpnamePage() {
               </button>
               <button
                 type="submit"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#B4492D] text-white text-xs font-bold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] text-xs font-bold cursor-pointer"
               >
                 <CheckCircle2 className="w-3.5 h-3.5" /> Simpan Transaksi
               </button>
@@ -1202,7 +1355,7 @@ export default function StokOpnamePage() {
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 rounded-xl bg-[#B4492D] text-white text-xs font-bold cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] text-xs font-bold cursor-pointer"
               >
                 Tutup & Buka Periode Baru
               </button>
@@ -1298,7 +1451,7 @@ export default function StokOpnamePage() {
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 rounded-xl bg-[#B4492D] text-white text-xs font-bold cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] text-xs font-bold cursor-pointer"
               >
                 Simpan
               </button>
