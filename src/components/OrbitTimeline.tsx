@@ -1,5 +1,7 @@
 'use client';
 
+import { useState } from 'react';
+import { RefreshCw } from 'lucide-react';
 import { Division, ShiftAssignment, ShiftCodeDef, StaffMember } from '@/types/shift';
 import { assignmentKey, isStaffWorkingAtMinute } from '@/lib/shift-helpers';
 import { parseTimeToMinutes } from '@/lib/timezone';
@@ -52,6 +54,8 @@ function getSegmentStyle(startHHMM: string, def: ShiftCodeDef): {
 export function OrbitTimeline({
   division,
   onDivisionChange,
+  onRefresh,
+  lastRefreshedLabel,
   dateStr,
   nowMinutes,
   nowTimeStr,
@@ -61,6 +65,8 @@ export function OrbitTimeline({
 }: {
   division: Division;
   onDivisionChange?: (div: Division) => void;
+  onRefresh?: () => void;
+  lastRefreshedLabel?: string;
   dateStr: string;
   nowMinutes: number;
   nowTimeStr?: string;
@@ -68,6 +74,14 @@ export function OrbitTimeline({
   assignments: Record<string, ShiftAssignment>;
   shiftCodes: Record<string, ShiftCodeDef>;
 }) {
+  const [spinning, setSpinning] = useState(false);
+
+  const handleRefresh = () => {
+    if (!onRefresh) return;
+    setSpinning(true);
+    onRefresh();
+    setTimeout(() => setSpinning(false), 380);
+  };
   const activeStaff = staffList
     .filter((s) => s.division === division && s.isActive)
     .sort((a, b) => a.sortOrder - b.sortOrder);
@@ -101,6 +115,28 @@ export function OrbitTimeline({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          {/* Refresh Orbit Button */}
+          {onRefresh && (
+            <button
+              type="button"
+              onClick={handleRefresh}
+              title="Muat ulang jadwal Orbit final yang sudah diterbitkan"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full solid-surface text-xs font-bold text-[var(--text-primary)] hover:opacity-90 transition cursor-pointer"
+            >
+              <RefreshCw
+                className={`w-3.5 h-3.5 text-[var(--accent-sage)] transition-transform duration-300 ${
+                  spinning ? 'rotate-180' : ''
+                }`}
+              />
+              <span>Refresh</span>
+              {lastRefreshedLabel && (
+                <span className="text-[10px] font-semibold text-[var(--text-secondary)] tabular-nums">
+                  · {lastRefreshedLabel}
+                </span>
+              )}
+            </button>
+          )}
+
           {/* Toggle Bar / Kitchen */}
           {onDivisionChange && (
             <div className="inline-flex rounded-full p-1 solid-muted">

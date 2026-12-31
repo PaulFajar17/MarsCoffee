@@ -42,7 +42,8 @@ export default function MarsHubPortalPage() {
     staffList,
     schedules,
     shiftCodes,
-    canEditDivision,
+    leaveRequests,
+    refreshSchedules,
   } = useMarsStore();
   const {
     canAccessModule,
@@ -64,6 +65,8 @@ export default function MarsHubPortalPage() {
     decimalHour: 8,
   }));
 
+  const [lastRefreshedLabel, setLastRefreshedLabel] = useState<string>('');
+
   useEffect(() => {
     const syncId = setTimeout(() => {
       setNowParts(getJakartaNowParts());
@@ -83,8 +86,42 @@ export default function MarsHubPortalPage() {
   const getVisibleSchedule = (div: Division) => {
     const sch = schedules.find((s) => s.division === div && s.weekStart === currentMonday);
     if (!sch) return null;
-    if (sch.status === 'draft' && !canEditDivision(div)) return null;
-    return sch;
+
+    // Utamakan jadwal final yang sudah diterbitkan (atau snapshot terbit terakhir jika sedang diedit sbg draf)
+    const baseAssignments =
+      sch.status === 'published'
+        ? sch.assignments
+        : sch.publishedAssignments ?? null;
+
+    if (!baseAssignments) return null;
+
+    // Gabungkan libur disetujui untuk tanggal hari ini agar tetap sinkron dengan jadwal final
+    const mergedAssignments = { ...baseAssignments };
+    for (const lv of leaveRequests) {
+      if (lv.division !== div || lv.status !== 'disetujui') continue;
+      if (lv.leaveDate !== nowParts.dateStr) continue;
+      const key = assignmentKey(lv.staffId, lv.leaveDate);
+      mergedAssignments[key] = {
+        staffId: lv.staffId,
+        workDate: lv.leaveDate,
+        shiftCode: 'O',
+        lockSource: 'approved_leave',
+        notes: lv.reason,
+      };
+    }
+
+    return {
+      ...sch,
+      status: 'published' as const,
+      assignments: mergedAssignments,
+    };
+  };
+
+  const handleRefreshOrbit = () => {
+    refreshSchedules();
+    const freshNow = getJakartaNowParts();
+    setNowParts(freshNow);
+    setLastRefreshedLabel(freshNow.timeStr.replace(':', '.'));
   };
 
   const getOnDutyStaff = (div: Division) => {
@@ -590,6 +627,8 @@ export default function MarsHubPortalPage() {
         {activeSch ? (
           <OrbitTimeline
             division={activeSpace}
+            onRefresh={handleRefreshOrbit}
+            lastRefreshedLabel={lastRefreshedLabel || undefined}
             dateStr={nowParts.dateStr}
             nowMinutes={nowMinutes}
             nowTimeStr={nowParts.timeStr.replace(':', '.')}

@@ -110,6 +110,8 @@ export interface WeeklySchedule {
   publishedBy?: string;
   generationMode?: RecommendationMode;
   assignments: Record<string, ShiftAssignment>; // key: `${staffId}::${workDate}`
+  /** Salinan jadwal final terakhir yang diterbitkan agar Orbit dashboard tetap tampil walau jadwal sedang diedit sebagai draf */
+  publishedAssignments?: Record<string, ShiftAssignment>;
   changeLogs: ScheduleChangeLog[];
 }
 

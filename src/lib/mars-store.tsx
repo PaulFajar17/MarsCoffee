@@ -52,6 +52,7 @@ interface MarsStoreContextValue extends PersistedState {
   isPlanner: boolean;
   setActiveSpace: (space: Division) => void;
   setCurrentUserId: (id: string) => void;
+  refreshSchedules: () => void;
   toggleTheme: () => void;
   getOrCreateSchedule: (division: Division, weekStart: string) => WeeklySchedule;
   setAssignment: (params: {
@@ -171,6 +172,48 @@ export function MarsStoreProvider({ children }: { children: React.ReactNode }) {
     }
   }, [state, hydrated]);
 
+  useEffect(() => {
+    const handleStorageSync = (e: StorageEvent) => {
+      if (e.key !== STORAGE_KEY || !e.newValue) return;
+      try {
+        const parsed = JSON.parse(e.newValue) as PersistedState;
+        if (parsed && Array.isArray(parsed.staffList) && Array.isArray(parsed.schedules)) {
+          setState({
+            ...parsed,
+            activeSpace: parsed.activeSpace === 'kitchen' ? 'kitchen' : 'bar',
+          });
+        }
+      } catch {
+        // ignore invalid storage payload
+      }
+    };
+    window.addEventListener('storage', handleStorageSync);
+    return () => window.removeEventListener('storage', handleStorageSync);
+  }, []);
+
+  const refreshSchedules = () => {
+    const nowDate = getJakartaNowParts().dateStr;
+    setTodayWib(nowDate);
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as PersistedState;
+        if (parsed && Array.isArray(parsed.schedules)) {
+          setState((prev) => ({
+            ...prev,
+            schedules: parsed.schedules,
+            leaveRequests: Array.isArray(parsed.leaveRequests)
+              ? parsed.leaveRequests
+              : prev.leaveRequests,
+            staffList: Array.isArray(parsed.staffList) ? parsed.staffList : prev.staffList,
+          }));
+        }
+      }
+    } catch {
+      // ignore
+    }
+  };
+
   const allAccounts = useMemo(
     () => [ADMIN_ACCOUNT, ...state.staffList],
     [state.staffList],
@@ -233,10 +276,19 @@ export function MarsStoreProvider({ children }: { children: React.ReactNode }) {
               changeLogs: [],
             };
       const updated = updater(base, prev);
+      const syncedUpdated: WeeklySchedule =
+        updated.status === 'published'
+          ? { ...updated, publishedAssignments: { ...updated.assignments } }
+          : base.status === 'published' && updated.status === 'draft'
+            ? {
+                ...updated,
+                publishedAssignments: base.publishedAssignments ?? { ...base.assignments },
+              }
+            : updated;
       const nextSchedules =
         idx >= 0
-          ? prev.schedules.map((s, i) => (i === idx ? updated : s))
-          : [...prev.schedules, updated];
+          ? prev.schedules.map((s, i) => (i === idx ? syncedUpdated : s))
+          : [...prev.schedules, syncedUpdated];
       return { ...prev, schedules: nextSchedules };
     });
   };
@@ -613,6 +665,7 @@ export function MarsStoreProvider({ children }: { children: React.ReactNode }) {
         status: 'published',
         publishedAt: new Date().toISOString(),
         publishedBy: currentUser.shortName,
+        publishedAssignments: { ...cur.assignments },
         changeLogs: [log, ...cur.changeLogs].slice(0, 50),
       };
     });
@@ -622,6 +675,7 @@ export function MarsStoreProvider({ children }: { children: React.ReactNode }) {
     mutateSchedule(division, weekStart, (cur) => ({
       ...cur,
       status: 'draft',
+      publishedAssignments: cur.publishedAssignments ?? { ...cur.assignments },
     }));
   };
 
@@ -972,6 +1026,7 @@ export function MarsStoreProvider({ children }: { children: React.ReactNode }) {
             target && target.appRole !== 'admin' ? target.division : prev.activeSpace,
         };
       }),
+    refreshSchedules,
     toggleTheme: () =>
       setState((prev) => ({ ...prev, theme: prev.theme === 'light' ? 'dark' : 'light' })),
     getOrCreateSchedule,
