@@ -29,7 +29,7 @@ import { exportStockOpnamePeriodToExcelBuffer } from '@/lib/inventory-excel';
 type StokViewTab = 'ringkasan' | 'opname_cepat' | 'riwayat' | 'pengaturan';
 
 export default function StokOpnamePage() {
-  const { currentUser, todayWib } = useMarsStore();
+  const { currentUser, activeSpace, todayWib } = useMarsStore();
   const {
     periods,
     items,
@@ -50,14 +50,7 @@ export default function StokOpnamePage() {
   const canBar = canAccessStockDivision('bar');
   const canKitchen = canAccessStockDivision('kitchen');
 
-  const initialDiv: Division =
-    currentUser.division === 'kitchen' && canKitchen
-      ? 'kitchen'
-      : canBar
-        ? 'bar'
-        : 'kitchen';
-
-  const [division, setDivision] = useState<Division>(initialDiv);
+  const division: Division = activeSpace;
   const [selectedPeriodId, setSelectedPeriodId] = useState<string>('');
   const [levelFilter, setLevelFilter] = useState<StockLevel | 'all'>('all');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
@@ -318,38 +311,11 @@ export default function StokOpnamePage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="solid-surface rounded-2xl p-1 flex gap-1">
-            {canBar && (
-              <button
-                type="button"
-                onClick={() => {
-                  setDivision('bar');
-                  setSelectedPeriodId('');
-                  setLevelFilter('all');
-                }}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
-                  division === 'bar' ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]' : 'opacity-75'
-                }`}
-              >
-                Bar (Central & Use)
-              </button>
-            )}
-            {canKitchen && (
-              <button
-                type="button"
-                onClick={() => {
-                  setDivision('kitchen');
-                  setSelectedPeriodId('');
-                  setLevelFilter('all');
-                }}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
-                  division === 'kitchen' ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]' : 'opacity-75'
-                }`}
-              >
-                Kitchen (Central, Prep, Use)
-              </button>
-            )}
-          </div>
+          <span className="px-3.5 py-1.5 rounded-full solid-surface text-xs font-extrabold">
+            {division === 'bar'
+              ? 'Ruang Bar · Central & Use'
+              : 'Ruang Kitchen · Central, Prep & Use'}
+          </span>
         </div>
       </div>
 

@@ -7,6 +7,9 @@ import {
   InventoryPeriod,
   InventoryTransaction,
   InventoryTxType,
+  KitchenMenuItem,
+  MajooColumnMapping,
+  MajooSalesEntry,
   ModuleKey,
   ParsedPurchaseStorePreview,
   ParsedStockOpnamePreview,
@@ -21,14 +24,17 @@ import {
 } from '@/types/hub';
 import { useMarsStore } from './mars-store';
 import {
+  DEFAULT_MAJOO_COLUMN_MAPPING,
   DEFAULT_ROLE_PERMISSIONS,
   INITIAL_ITEMS,
+  INITIAL_KITCHEN_MENU_ITEMS,
   INITIAL_PERIODS,
   buildInitialCounts,
   buildInitialInventoryTransactions,
   buildInitialShoppingList,
   buildInitialTransfers,
   buildInitialWarehouseTransactions,
+  buildSampleMajooSales,
 } from './hub-seed-data';
 import {
   buildStockSummaryRows,
@@ -51,6 +57,9 @@ interface PersistedHubState {
   warehouseTx: WarehouseTransaction[];
   transfers: WarehouseTransfer[];
   shoppingList: ShoppingListItem[];
+  kitchenMenuItems: KitchenMenuItem[];
+  majooSales: MajooSalesEntry[];
+  majooColumnMapping: MajooColumnMapping;
 }
 
 interface HubStoreContextValue extends PersistedHubState {
@@ -61,6 +70,11 @@ interface HubStoreContextValue extends PersistedHubState {
   getOpenPeriod: (division: Division) => InventoryPeriod;
   getDivisionSummary: (division: Division, periodId?: string) => StockSummaryRow[];
   warehouseSummary: WarehouseSummaryRow[];
+  getWarehouseSummaryByDivision: (division: Division) => WarehouseSummaryRow[];
+  unassignedWarehouseItems: InventoryItem[];
+  assignWarehouseItemDivision: (warehouseItemId: string, division: Division) => void;
+  getShoppingListByDivision: (division: Division) => ShoppingListItem[];
+  itemsToBuyCountByDivision: Record<Division, number>;
   pendingTransfersByDivision: Record<Division, WarehouseTransfer[]>;
   pendingCorrectionsCount: Record<Division, number>;
   lowStockCountByDivision: Record<Division, number>;
@@ -112,6 +126,13 @@ interface HubStoreContextValue extends PersistedHubState {
   updateShoppingStatus: (id: string, status: ShoppingStatus, orderedQty?: number) => void;
   commitStockOpnameImport: (preview: ParsedStockOpnamePreview) => { addedItems: number; addedTx: number };
   commitPurchaseStoreImport: (preview: ParsedPurchaseStorePreview) => { addedItems: number; addedTx: number };
+  updateMajooColumnMapping: (mapping: MajooColumnMapping) => void;
+  upsertKitchenMenuItems: (items: Array<{ sku: string; name: string }>) => number;
+  importMajooSales: (params: {
+    entries: Array<{ saleDate: string; sku: string; menuName: string; qtySold: number }>;
+    sourceFile: string;
+  }) => { added: number; skippedDuplicates: number };
+  clearSampleMajooSales: () => number;
   resetHubDemoData: () => void;
 }
 
@@ -131,6 +152,9 @@ function makeInitialHubState(anchorDate = '2026-12-31'): PersistedHubState {
     warehouseTx: buildInitialWarehouseTransactions(anchorDate),
     transfers: buildInitialTransfers(anchorDate),
     shoppingList: buildInitialShoppingList(anchorDate),
+    kitchenMenuItems: INITIAL_KITCHEN_MENU_ITEMS,
+    majooSales: buildSampleMajooSales(anchorDate),
+    majooColumnMapping: DEFAULT_MAJOO_COLUMN_MAPPING,
   };
 }
 
@@ -146,9 +170,17 @@ export function HubStoreProvider({ children }: { children: React.ReactNode }) {
       if (raw) {
         const parsed = JSON.parse(raw) as PersistedHubState;
         if (parsed && Array.isArray(parsed.items) && Array.isArray(parsed.periods)) {
+          const initial = makeInitialHubState(nowDate);
           setState({
-            ...makeInitialHubState(nowDate),
+            ...initial,
             ...parsed,
+            kitchenMenuItems: Array.isArray(parsed.kitchenMenuItems)
+              ? parsed.kitchenMenuItems
+              : initial.kitchenMenuItems,
+            majooSales: Array.isArray(parsed.majooSales)
+              ? parsed.majooSales
+              : initial.majooSales,
+            majooColumnMapping: parsed.majooColumnMapping ?? initial.majooColumnMapping,
             rolePermissions: {
               ...DEFAULT_ROLE_PERMISSIONS,
               ...(parsed.rolePermissions ?? {}),
@@ -246,6 +278,50 @@ export function HubStoreProvider({ children }: { children: React.ReactNode }) {
       }),
     [state.items, state.warehouseTx, state.transfers],
   );
+
+  const getWarehouseSummaryByDivision = (division: Division): WarehouseSummaryRow[] =>
+    warehouseSummary.filter((row) => row.item.ownerDivision === division);
+
+  const unassignedWarehouseItems = useMemo(
+    () =>
+      state.items.filter(
+        (i) => i.scope === 'warehouse' && i.isActive && !i.ownerDivision,
+      ),
+    [state.items],
+  );
+
+  const assignWarehouseItemDivision = (warehouseItemId: string, division: Division) => {
+    setState((prev) => ({
+      ...prev,
+      items: prev.items.map((it) =>
+        it.id === warehouseItemId ? { ...it, ownerDivision: division } : it,
+      ),
+      shoppingList: prev.shoppingList.map((s) =>
+        s.warehouseItemId === warehouseItemId ? { ...s, division } : s,
+      ),
+    }));
+  };
+
+  const getShoppingListByDivision = (division: Division): ShoppingListItem[] => {
+    const itemMap = new Map(state.items.map((i) => [i.id, i]));
+    return state.shoppingList.filter((s) => {
+      const div = s.division ?? itemMap.get(s.warehouseItemId)?.ownerDivision ?? null;
+      return div === division;
+    });
+  };
+
+  const itemsToBuyCountByDivision = useMemo<Record<Division, number>>(() => {
+    const itemMap = new Map(state.items.map((i) => [i.id, i]));
+    let bar = 0;
+    let kitchen = 0;
+    for (const s of state.shoppingList) {
+      if (s.status !== 'perlu_dibeli' && s.status !== 'dipesan') continue;
+      const div = s.division ?? itemMap.get(s.warehouseItemId)?.ownerDivision ?? null;
+      if (div === 'bar') bar++;
+      else if (div === 'kitchen') kitchen++;
+    }
+    return { bar, kitchen };
+  }, [state.shoppingList, state.items]);
 
   const pendingTransfersByDivision = useMemo<Record<Division, WarehouseTransfer[]>>(
     () => ({
@@ -733,6 +809,7 @@ export function HubStoreProvider({ children }: { children: React.ReactNode }) {
         {
           id: makeHubId('shop'),
           warehouseItemId,
+          division: item.ownerDivision ?? null,
           itemName: item.name,
           itemCode: item.code,
           category: item.category,
@@ -938,6 +1015,91 @@ export function HubStoreProvider({ children }: { children: React.ReactNode }) {
     return { addedItems, addedTx };
   };
 
+  const updateMajooColumnMapping = (mapping: MajooColumnMapping) => {
+    setState((prev) => ({ ...prev, majooColumnMapping: mapping }));
+  };
+
+  const upsertKitchenMenuItems = (entries: Array<{ sku: string; name: string }>): number => {
+    let added = 0;
+    setState((prev) => {
+      const bySku = new Map(prev.kitchenMenuItems.map((m) => [m.sku.trim().toUpperCase(), m]));
+      for (const entry of entries) {
+        const sku = entry.sku.trim().toUpperCase();
+        const name = entry.name.trim();
+        if (!sku || !name) continue;
+        const existing = bySku.get(sku);
+        if (existing) {
+          bySku.set(sku, { ...existing, name, isActive: true });
+        } else {
+          added++;
+          bySku.set(sku, {
+            id: makeHubId('km'),
+            sku,
+            name,
+            category: 'FOOD',
+            isActive: true,
+          });
+        }
+      }
+      return { ...prev, kitchenMenuItems: Array.from(bySku.values()) };
+    });
+    return added;
+  };
+
+  const importMajooSales: HubStoreContextValue['importMajooSales'] = ({
+    entries,
+    sourceFile,
+  }) => {
+    let added = 0;
+    let skippedDuplicates = 0;
+    const nowIso = new Date().toISOString();
+    setState((prev) => {
+      const existingKeys = new Set(
+        prev.majooSales.map((s) => `${s.saleDate}|${s.sku.trim().toUpperCase()}`),
+      );
+      const newRows: MajooSalesEntry[] = [];
+      for (const e of entries) {
+        const sku = e.sku.trim().toUpperCase();
+        const key = `${e.saleDate}|${sku}`;
+        if (existingKeys.has(key)) {
+          skippedDuplicates++;
+          continue;
+        }
+        existingKeys.add(key);
+        added++;
+        newRows.push({
+          id: makeHubId('majoo'),
+          division: 'kitchen',
+          saleDate: e.saleDate,
+          sku,
+          menuName: e.menuName.trim(),
+          qtySold: e.qtySold,
+          isSample: false,
+          sourceFile,
+          uploadedBy: currentUser.shortName,
+          createdAt: nowIso,
+        });
+      }
+      return {
+        ...prev,
+        majooSales: [...newRows, ...prev.majooSales],
+      };
+    });
+    return { added, skippedDuplicates };
+  };
+
+  const clearSampleMajooSales = (): number => {
+    let removed = 0;
+    setState((prev) => {
+      removed = prev.majooSales.filter((s) => s.isSample).length;
+      return {
+        ...prev,
+        majooSales: prev.majooSales.filter((s) => !s.isSample),
+      };
+    });
+    return removed;
+  };
+
   const resetHubDemoData = () => {
     const nowDate = getJakartaNowParts().dateStr;
     setState(makeInitialHubState(nowDate));
@@ -953,6 +1115,11 @@ export function HubStoreProvider({ children }: { children: React.ReactNode }) {
     getOpenPeriod,
     getDivisionSummary,
     warehouseSummary,
+    getWarehouseSummaryByDivision,
+    unassignedWarehouseItems,
+    assignWarehouseItemDivision,
+    getShoppingListByDivision,
+    itemsToBuyCountByDivision,
     pendingTransfersByDivision,
     pendingCorrectionsCount,
     lowStockCountByDivision,
@@ -969,6 +1136,10 @@ export function HubStoreProvider({ children }: { children: React.ReactNode }) {
     updateShoppingStatus,
     commitStockOpnameImport,
     commitPurchaseStoreImport,
+    updateMajooColumnMapping,
+    upsertKitchenMenuItems,
+    importMajooSales,
+    clearSampleMajooSales,
     resetHubDemoData,
   };
 

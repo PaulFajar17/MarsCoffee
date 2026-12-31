@@ -13,7 +13,7 @@ export default function TemplatePage() {
   const router = useRouter();
   const {
     todayWib,
-    currentUser,
+    activeSpace,
     templates,
     staffList,
     shiftCodes,
@@ -23,7 +23,7 @@ export default function TemplatePage() {
     deleteTemplate,
   } = useMarsStore();
 
-  const [division, setDivision] = useState<Division>(currentUser.division);
+  const division: Division = activeSpace;
   const [editingTpl, setEditingTpl] = useState<ScheduleTemplate | null>(null);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -114,23 +114,9 @@ export default function TemplatePage() {
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="solid-surface rounded-2xl p-1 flex gap-1">
-            {(['bar', 'kitchen'] as Division[]).map((d) => (
-              <button
-                key={d}
-                type="button"
-                onClick={() => {
-                  setDivision(d);
-                  setEditingTpl(null);
-                }}
-                className={`px-4 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
-                  division === d ? 'bg-[#B4492D] text-white' : 'opacity-75'
-                }`}
-              >
-                {d === 'bar' ? 'Bar' : 'Kitchen'}
-              </button>
-            ))}
-          </div>
+          <span className="px-3.5 py-1.5 rounded-full solid-surface text-xs font-extrabold">
+            Ruang {division === 'bar' ? 'Bar' : 'Kitchen'}
+          </span>
 
           {canEdit && (
             <button

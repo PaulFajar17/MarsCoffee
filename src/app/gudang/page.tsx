@@ -25,13 +25,15 @@ import { exportShoppingListToExcelBuffer } from '@/lib/inventory-excel';
 type GudangTab = 'stok' | 'belanja' | 'riwayat' | 'master';
 
 export default function GudangDanBelanjaPage() {
-  const { todayWib } = useMarsStore();
+  const { todayWib, currentUser, activeSpace } = useMarsStore();
   const {
     items,
-    warehouseSummary,
+    getWarehouseSummaryByDivision,
+    unassignedWarehouseItems,
+    assignWarehouseItemDivision,
+    getShoppingListByDivision,
     warehouseTx,
     transfers,
-    shoppingList,
     canAccessModule,
     upsertInventoryItem,
     recordWarehouseTransaction,
@@ -39,6 +41,32 @@ export default function GudangDanBelanjaPage() {
     addOrUpdateShoppingItem,
     updateShoppingStatus,
   } = useHubStore();
+
+  const spaceWarehouseSummary = useMemo(
+    () => getWarehouseSummaryByDivision(activeSpace),
+    [getWarehouseSummaryByDivision, activeSpace],
+  );
+  const spaceShoppingList = useMemo(
+    () => getShoppingListByDivision(activeSpace),
+    [getShoppingListByDivision, activeSpace],
+  );
+  const spaceTransfers = useMemo(
+    () => transfers.filter((t) => t.targetDivision === activeSpace),
+    [transfers, activeSpace],
+  );
+  const spaceWarehouseItemIds = useMemo(
+    () => new Set(spaceWarehouseSummary.map((r) => r.item.id)),
+    [spaceWarehouseSummary],
+  );
+  const spaceWarehouseTx = useMemo(
+    () =>
+      warehouseTx.filter(
+        (tx) =>
+          spaceWarehouseItemIds.has(tx.warehouseItemId) ||
+          tx.targetDivision === activeSpace,
+      ),
+    [warehouseTx, spaceWarehouseItemIds, activeSpace],
+  );
 
   const [tab, setTab] = useState<GudangTab>('stok');
   const [catFilter, setCatFilter] = useState<string>('all');
@@ -50,7 +78,7 @@ export default function GudangDanBelanjaPage() {
   const [txItem, setTxItem] = useState<InventoryItem | null>(null);
   const [txType, setTxType] = useState<'in' | 'out' | 'correction'>('in');
   const [txQty, setTxQty] = useState('');
-  const [targetDiv, setTargetDiv] = useState<Division>('bar');
+  const [targetDiv, setTargetDiv] = useState<Division>(activeSpace);
   const [targetItemId, setTargetItemId] = useState<string>('');
   const [txReason, setTxReason] = useState('');
   const [allowNeg, setAllowNeg] = useState(false);
@@ -88,7 +116,7 @@ export default function GudangDanBelanjaPage() {
 
   const filteredWarehouse = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return warehouseSummary.filter((row) => {
+    return spaceWarehouseSummary.filter((row) => {
       if (catFilter !== 'all' && row.item.category.toLowerCase() !== catFilter.toLowerCase()) {
         return false;
       }
@@ -102,13 +130,13 @@ export default function GudangDanBelanjaPage() {
       }
       return true;
     });
-  }, [warehouseSummary, catFilter, onlyLow, searchQuery]);
+  }, [spaceWarehouseSummary, catFilter, onlyLow, searchQuery]);
 
   const categories = useMemo(() => {
     const set = new Set<string>();
-    for (const r of warehouseSummary) set.add(r.item.category);
+    for (const r of spaceWarehouseSummary) set.add(r.item.category);
     return Array.from(set);
-  }, [warehouseSummary]);
+  }, [spaceWarehouseSummary]);
 
   if (!allowed) {
     return (
@@ -131,14 +159,15 @@ export default function GudangDanBelanjaPage() {
     setNeedsNegConfirm(false);
     setTxErr(null);
 
-    const linkedCentral = items.find((c) => c.warehouseItemId === item.id);
-    if (linkedCentral && (linkedCentral.scope === 'bar' || linkedCentral.scope === 'kitchen')) {
-      setTargetDiv(linkedCentral.scope);
+    const linkedCentral = items.find(
+      (c) => c.warehouseItemId === item.id && c.scope === activeSpace,
+    );
+    if (linkedCentral) {
+      setTargetDiv(activeSpace);
       setTargetItemId(linkedCentral.id);
     } else {
-      const guessDiv: Division = item.category.toLowerCase() === 'kitchen' ? 'kitchen' : 'bar';
-      setTargetDiv(guessDiv);
-      setTargetItemId(centralTargetsByDiv[guessDiv][0]?.id ?? '');
+      setTargetDiv(activeSpace);
+      setTargetItemId(centralTargetsByDiv[activeSpace][0]?.id ?? '');
     }
   };
 
@@ -171,7 +200,7 @@ export default function GudangDanBelanjaPage() {
 
   const handleExportShopping = async () => {
     const buf = await exportShoppingListToExcelBuffer({
-      items: shoppingList,
+      items: spaceShoppingList,
       exportedAtDate: todayWib,
     });
     const blob = new Blob([buf.buffer as ArrayBuffer], {
@@ -180,23 +209,26 @@ export default function GudangDanBelanjaPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `Daftar_Belanja_Mars_Coffee_${todayWib}.xlsx`;
+    a.download = `Daftar_Belanja_${activeSpace === 'bar' ? 'Bar' : 'Kitchen'}_${todayWib}.xlsx`;
     a.click();
     URL.revokeObjectURL(url);
-    setToast('Daftar belanja berhasil diekspor ke Excel.');
+    setToast(`Daftar belanja ${activeSpace === 'bar' ? 'Bar' : 'Kitchen'} berhasil diekspor ke Excel.`);
   };
 
   const handleSaveMaster = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingMaster || !editingMaster.name.trim()) return;
-    upsertInventoryItem(editingMaster);
+    upsertInventoryItem({
+      ...editingMaster,
+      ownerDivision: editingMaster.ownerDivision ?? activeSpace,
+    });
     setToast(`Master barang "${editingMaster.name}" disimpan.`);
     setEditingMaster(null);
   };
 
   const handleAddManualShop = (e: React.FormEvent) => {
     e.preventDefault();
-    const targetId = shopWhId || warehouseSummary[0]?.item.id;
+    const targetId = shopWhId || spaceWarehouseSummary[0]?.item.id;
     if (!targetId) return;
     addOrUpdateShoppingItem({
       warehouseItemId: targetId,
@@ -209,15 +241,17 @@ export default function GudangDanBelanjaPage() {
     setToast('Barang ditambahkan ke daftar belanja.');
   };
 
-  const pendingTransfersCount = transfers.filter((t) => t.status === 'menunggu_diterima').length;
+  const pendingTransfersCount = spaceTransfers.filter((t) => t.status === 'menunggu_diterima').length;
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight">Gudang & Belanja</h1>
+          <h1 className="text-2xl font-extrabold tracking-tight">
+            Gudang &amp; Belanja · {activeSpace === 'bar' ? 'Bar' : 'Kitchen'}
+          </h1>
           <p className="text-sm opacity-75">
-            Purchase Store · Barang keluar otomatis masuk antrean &quot;Menunggu Diterima&quot; di Central Bar/Kitchen agar tidak diinput dua kali.
+            Purchase Store khusus ruang {activeSpace === 'bar' ? 'Bar' : 'Kitchen'}. Barang keluar masuk antrean &quot;Menunggu Diterima&quot; Central {activeSpace === 'bar' ? 'Bar' : 'Kitchen'}.
           </p>
         </div>
 
@@ -233,7 +267,7 @@ export default function GudangDanBelanjaPage() {
           <div className="solid-surface rounded-2xl p-1 flex flex-wrap gap-1">
             {[
               { id: 'stok' as const, label: 'Stok Gudang', icon: Warehouse },
-              { id: 'belanja' as const, label: `Daftar Belanja (${shoppingList.filter((s) => s.status !== 'diterima').length})`, icon: ShoppingCart },
+              { id: 'belanja' as const, label: `Daftar Belanja (${spaceShoppingList.filter((s) => s.status !== 'diterima').length})`, icon: ShoppingCart },
               { id: 'riwayat' as const, label: `Riwayat & Kiriman (${pendingTransfersCount})`, icon: History },
               { id: 'master' as const, label: 'Master & Batas Min', icon: SlidersHorizontal },
             ].map((t) => {
@@ -263,6 +297,60 @@ export default function GudangDanBelanjaPage() {
           <button type="button" onClick={() => setToast(null)} className="opacity-70 cursor-pointer">
             <X className="w-3.5 h-3.5" />
           </button>
+        </div>
+      )}
+
+      {/* Panel Admin: Barang Gudang Tanpa Divisi (jangan ditebak) */}
+      {currentUser.appRole === 'admin' && unassignedWarehouseItems.length > 0 && (
+        <div className="glass-card p-4 sm:p-5 space-y-3 border-2 border-[var(--accent-gold)]">
+          <div>
+            <h2 className="text-sm font-extrabold text-[var(--text-primary)]">
+              {unassignedWarehouseItems.length} Barang Gudang Belum Memiliki Divisi
+            </h2>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Barang tanpa penanda divisi ditampilkan khusus ke Admin untuk ditentukan masuk ke ruang Bar atau Kitchen.
+            </p>
+          </div>
+          <div className="space-y-2">
+            {unassignedWarehouseItems.map((it) => (
+              <div
+                key={it.id}
+                className="solid-surface rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2"
+              >
+                <div>
+                  <p className="text-xs font-bold">
+                    <span className="font-mono opacity-75 mr-1.5">{it.code}</span>
+                    {it.name}
+                  </p>
+                  <p className="text-[11px] text-[var(--text-secondary)]">
+                    Kategori: {it.category} · Satuan: {it.unit}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      assignWarehouseItemDivision(it.id, 'bar');
+                      setToast(`"${it.name}" ditetapkan ke ruang Bar.`);
+                    }}
+                    className="px-3 py-1.5 rounded-xl bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] text-xs font-bold cursor-pointer"
+                  >
+                    Tetapkan Bar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      assignWarehouseItemDivision(it.id, 'kitchen');
+                      setToast(`"${it.name}" ditetapkan ke ruang Kitchen.`);
+                    }}
+                    className="px-3 py-1.5 rounded-xl bg-[var(--accent-sage)] text-[#F4EFE5] text-xs font-bold cursor-pointer"
+                  >
+                    Tetapkan Kitchen
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
@@ -480,7 +568,7 @@ export default function GudangDanBelanjaPage() {
               <button
                 type="button"
                 onClick={() => {
-                  setShopWhId(warehouseSummary[0]?.item.id ?? '');
+                  setShopWhId(spaceWarehouseSummary[0]?.item.id ?? '');
                   setShowAddShop(true);
                 }}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl solid-surface text-xs font-bold cursor-pointer"
@@ -510,7 +598,7 @@ export default function GudangDanBelanjaPage() {
                 </tr>
               </thead>
               <tbody>
-                {shoppingList.map((item) => (
+                {spaceShoppingList.map((item) => (
                   <tr key={item.id} className="border-b border-[var(--border-solid)]">
                     <td className="py-3 pr-2 font-mono text-xs font-bold">{item.itemCode}</td>
                     <td className="py-3 px-2 font-bold">{item.itemName}</td>
@@ -568,7 +656,7 @@ export default function GudangDanBelanjaPage() {
               <Truck className="w-4 h-4 text-[var(--text-primary)]" /> Status Kiriman ke Central Bar & Kitchen
             </h2>
             <div className="space-y-2 max-h-96 overflow-y-auto">
-              {transfers.map((tr) => {
+              {spaceTransfers.map((tr) => {
                 const wh = itemsById[tr.warehouseItemId];
                 const tgt = itemsById[tr.targetItemId];
                 return (
@@ -609,7 +697,7 @@ export default function GudangDanBelanjaPage() {
               <History className="w-4 h-4 text-[var(--accent-sage)]" /> Riwayat Masuk & Keluar Gudang
             </h2>
             <div className="space-y-2 max-h-96 overflow-y-auto">
-              {warehouseTx.map((tx) => {
+              {spaceWarehouseTx.map((tx) => {
                 const wh = itemsById[tx.warehouseItemId];
                 return (
                   <div key={tx.id} className="solid-muted rounded-2xl p-3 flex items-center justify-between gap-2">
@@ -649,11 +737,12 @@ export default function GudangDanBelanjaPage() {
               type="button"
               onClick={() =>
                 setEditingMaster({
-                  code: `M-${String(warehouseSummary.length + 1).padStart(4, '0')}`,
+                  code: `M-${String(spaceWarehouseSummary.length + 1).padStart(4, '0')}`,
                   name: '',
                   scope: 'warehouse',
                   stockLevel: null,
-                  category: 'Bar',
+                  category: activeSpace === 'bar' ? 'Bar' : 'Kitchen',
+                  ownerDivision: activeSpace,
                   unit: 'pack',
                   unitPrice: 0,
                   minStock: 2,
@@ -667,7 +756,7 @@ export default function GudangDanBelanjaPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {warehouseSummary.map(({ item }) => (
+            {spaceWarehouseSummary.map(({ item }) => (
               <div key={item.id} className="solid-muted rounded-2xl p-3.5 flex items-center justify-between gap-2">
                 <div>
                   <p className="text-sm font-bold">
@@ -923,7 +1012,7 @@ export default function GudangDanBelanjaPage() {
                 onChange={(e) => setShopWhId(e.target.value)}
                 className="w-full solid-surface rounded-xl px-3 py-2 text-sm font-bold"
               >
-                {warehouseSummary.map((w) => (
+                {spaceWarehouseSummary.map((w) => (
                   <option key={w.item.id} value={w.item.id}>
                     {w.item.code} — {w.item.name} ({w.item.unit})
                   </option>

@@ -30,7 +30,7 @@ export default function ImporEksporPage() {
   const router = useRouter();
   const {
     todayWib,
-    currentUser,
+    activeSpace,
     staffList,
     shiftCodes,
     leaveRequests,
@@ -40,7 +40,7 @@ export default function ImporEksporPage() {
     upsertShiftCode,
   } = useMarsStore();
   const {
-    shoppingList,
+    getShoppingListByDivision,
     canAccessStockDivision,
     canAccessModule,
     commitStockOpnameImport,
@@ -50,13 +50,13 @@ export default function ImporEksporPage() {
   const currentMonday = getMondayOfWeek(todayWib);
 
   const [categoryTab, setCategoryTab] = useState<ImportCategory>('jadwal');
-  const [division, setDivision] = useState<Division>(currentUser.division);
+  const division: Division = activeSpace;
   const [weekStart, setWeekStart] = useState(currentMonday);
   const [preview, setPreview] = useState<ParsedImportPreview | null>(null);
   const [unknownCodeMap, setUnknownCodeMap] = useState<Record<string, ShiftCodeId | 'SKIP'>>({});
 
   // Stok Opname & Purchase Store import previews
-  const [stokDiv, setStokDiv] = useState<Division>(currentUser.division);
+  const stokDiv: Division = activeSpace;
   const [stokPreview, setStokPreview] = useState<ParsedStockOpnamePreview | null>(null);
   const [whPreview, setWhPreview] = useState<ParsedPurchaseStorePreview | null>(null);
 
@@ -222,7 +222,7 @@ export default function ImporEksporPage() {
 
   const handleExportShoppingList = async () => {
     const buf = await exportShoppingListToExcelBuffer({
-      items: shoppingList,
+      items: getShoppingListByDivision(activeSpace),
       exportedAtDate: todayWib,
     });
     const blob = new Blob([buf.buffer as ArrayBuffer], {
@@ -231,7 +231,7 @@ export default function ImporEksporPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `Daftar_Belanja_Mars_Coffee_${todayWib}.xlsx`;
+    a.download = `Daftar_Belanja_${activeSpace === 'bar' ? 'Bar' : 'Kitchen'}_${todayWib}.xlsx`;
     a.click();
     URL.revokeObjectURL(url);
     setMessage('Daftar belanja diekspor ke Excel.');
@@ -292,23 +292,9 @@ export default function ImporEksporPage() {
           <div className="solid-surface rounded-3xl p-5 flex flex-wrap items-end gap-4">
             <div>
               <label className="block text-xs font-bold mb-1">Divisi Target</label>
-              <div className="solid-muted rounded-xl p-1 flex gap-1">
-                {(['bar', 'kitchen'] as Division[]).map((d) => (
-                  <button
-                    key={d}
-                    type="button"
-                    onClick={() => {
-                      setDivision(d);
-                      setPreview(null);
-                    }}
-                    className={`px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
-                      division === d ? 'bg-[#B4492D] text-white' : 'opacity-75'
-                    }`}
-                  >
-                    {d === 'bar' ? 'Barista' : 'Kitchen'}
-                  </button>
-                ))}
-              </div>
+              <span className="inline-block px-3.5 py-2 rounded-xl solid-muted text-xs font-extrabold">
+                Ruang {division === 'bar' ? 'Bar' : 'Kitchen'}
+              </span>
             </div>
 
             <div>
@@ -335,18 +321,10 @@ export default function ImporEksporPage() {
                 type="button"
                 disabled={loading}
                 onClick={() => handleExportJadwal(false)}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl solid-muted text-xs font-bold hover:border-[#B4492D] cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] text-xs font-bold cursor-pointer"
               >
-                <Download className="w-4 h-4 text-[#B4492D]" /> Ekspor{' '}
-                {division === 'bar' ? 'Bar' : 'Kitchen'}
-              </button>
-              <button
-                type="button"
-                disabled={loading}
-                onClick={() => handleExportJadwal(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#B4492D] text-[#F3E9E4] text-xs font-bold cursor-pointer"
-              >
-                <FileSpreadsheet className="w-4 h-4" /> Ekspor Bar + Kitchen (.xlsx)
+                <Download className="w-4 h-4" /> Ekspor Jadwal{' '}
+                {division === 'bar' ? 'Bar' : 'Kitchen'} (.xlsx)
               </button>
             </div>
           </div>
@@ -541,23 +519,9 @@ export default function ImporEksporPage() {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <div className="solid-muted rounded-xl p-1 flex gap-1">
-                {(['bar', 'kitchen'] as Division[]).map((d) => (
-                  <button
-                    key={d}
-                    type="button"
-                    onClick={() => {
-                      setStokDiv(d);
-                      setStokPreview(null);
-                    }}
-                    className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer ${
-                      stokDiv === d ? 'bg-[#B4492D] text-white' : 'opacity-75'
-                    }`}
-                  >
-                    {d === 'bar' ? 'Bar' : 'Kitchen'}
-                  </button>
-                ))}
-              </div>
+              <span className="px-3 py-1.5 rounded-xl solid-muted text-xs font-extrabold">
+                Ruang {stokDiv === 'bar' ? 'Bar' : 'Kitchen'}
+              </span>
               {canImportStok ? (
                 <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#B4492D] text-white text-xs font-bold cursor-pointer">
                   <Upload className="w-4 h-4" /> Pilih File Stock Opname

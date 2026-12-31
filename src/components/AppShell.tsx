@@ -17,6 +17,7 @@ import {
   Settings,
   Sun,
   Users,
+  UtensilsCrossed,
   Warehouse,
 } from 'lucide-react';
 import { roleLabelId, useMarsStore } from '@/lib/mars-store';
@@ -32,13 +33,22 @@ function getInitials(name: string): string {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { currentUser, allAccounts, setCurrentUserId, theme, toggleTheme, leaveRequests } =
-    useMarsStore();
+  const {
+    currentUser,
+    activeSpace,
+    setActiveSpace,
+    allAccounts,
+    setCurrentUserId,
+    theme,
+    toggleTheme,
+    leaveRequests,
+  } = useMarsStore();
   const {
     canAccessModule,
     lowStockCountByDivision,
     pendingTransfersByDivision,
-    itemsToBuyCount,
+    itemsToBuyCountByDivision,
+    unassignedWarehouseItems,
   } = useHubStore();
 
   const [bellOpen, setBellOpen] = useState(false);
@@ -64,29 +74,65 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return <main className="min-h-screen">{children}</main>;
   }
 
-  const pendingLeavesCount = leaveRequests.filter((l) => l.status === 'menunggu').length;
-  const canAccessStok = canAccessModule('stok_bar') || canAccessModule('stok_kitchen');
+  // Semua notifikasi & lencana dipisahkan khusus untuk ruang aktif
+  const pendingLeavesCount = leaveRequests.filter(
+    (l) => l.status === 'menunggu' && l.division === activeSpace,
+  ).length;
+  const canAccessStok =
+    activeSpace === 'bar'
+      ? canAccessModule('stok_bar')
+      : canAccessModule('stok_kitchen');
   const canAccessGudang = canAccessModule('gudang_belanja');
   const canAccessJadwal = canAccessModule('jadwal');
+  const canAccessMenuRekap =
+    activeSpace === 'kitchen' && canAccessModule('menu_rekap');
 
-  const stokBadgeCount =
-    (canAccessModule('stok_bar')
-      ? lowStockCountByDivision.bar + pendingTransfersByDivision.bar.length
-      : 0) +
-    (canAccessModule('stok_kitchen')
-      ? lowStockCountByDivision.kitchen + pendingTransfersByDivision.kitchen.length
-      : 0);
+  const stokBadgeCount = canAccessStok
+    ? lowStockCountByDivision[activeSpace] +
+      pendingTransfersByDivision[activeSpace].length
+    : 0;
+  const spaceToBuyCount = canAccessGudang
+    ? itemsToBuyCountByDivision[activeSpace]
+    : 0;
+  const unassignedCount =
+    currentUser.appRole === 'admin' ? unassignedWarehouseItems.length : 0;
 
   const totalNotifications =
     (canAccessJadwal ? pendingLeavesCount : 0) +
-    (canAccessStok ? stokBadgeCount : 0) +
-    (canAccessGudang ? itemsToBuyCount : 0);
+    stokBadgeCount +
+    spaceToBuyCount +
+    unassignedCount;
 
   const mainNavItems = [
-    { href: '/', label: 'Beranda', icon: Home, visible: true },
-    { href: '/jadwal', label: 'Jadwal', icon: CalendarDays, visible: canAccessJadwal },
-    { href: '/stok', label: 'Stok', icon: ClipboardCheck, visible: canAccessStok },
-    { href: '/gudang', label: 'Gudang', icon: Warehouse, visible: canAccessGudang },
+    { href: '/', label: 'Beranda', mobileLabel: 'Beranda', icon: Home, visible: true },
+    {
+      href: '/jadwal',
+      label: 'Jadwal',
+      mobileLabel: 'Jadwal',
+      icon: CalendarDays,
+      visible: canAccessJadwal,
+    },
+    {
+      href: '/stok',
+      label: 'Stok',
+      mobileLabel: 'Stok',
+      icon: ClipboardCheck,
+      visible: canAccessStok,
+    },
+    {
+      href: '/gudang',
+      label: 'Gudang',
+      mobileLabel: 'Gudang',
+      icon: Warehouse,
+      visible: canAccessGudang,
+    },
+    {
+      href: '/menu-rekap',
+      label: 'Menu & Rekap',
+      mobileLabel: 'Menu',
+      icon: UtensilsCrossed,
+      visible: canAccessMenuRekap,
+    },
   ].filter((item) => item.visible);
 
   const settingsItems = [
@@ -130,14 +176,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Desktop Liquid Glass Sidebar */}
       <aside className="hidden md:flex md:flex-col md:w-64 md:fixed md:inset-y-4 md:left-4 z-30 glass-nav p-4 justify-between">
         <div>
-          <Link href="/" className="flex items-center gap-3 px-2 py-2 mb-5 group">
+          <Link href="/" className="flex items-center gap-3 px-2 py-2 mb-4 group">
             <MarsLogo size={38} />
             <div className="min-w-0">
               <p className="font-extrabold text-lg tracking-tight leading-none text-[var(--text-primary)]">
                 Mars Hub
               </p>
               <p className="text-xs text-[var(--text-secondary)] mt-1 truncate">
-                Portal Mars Coffee
+                Ruang {activeSpace === 'bar' ? 'Bar' : 'Kitchen'}
               </p>
             </div>
           </Link>
@@ -236,14 +282,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex-1 md:ml-72 flex flex-col min-w-0">
         {/* Top Utility Header (Desktop & Mobile) */}
         <header className="sticky top-2.5 md:top-4 z-30 mx-3 sm:mx-6 mt-2.5 md:mt-4">
-          <div className="glass-nav px-3.5 sm:px-4 py-2.5 flex items-center justify-between gap-2">
-            {/* Brand on Mobile / Breadcrumb Context on Desktop */}
-            <div className="flex items-center gap-2.5 min-w-0">
+          <div className="glass-nav px-3 sm:px-4 py-2 flex items-center justify-between gap-2">
+            {/* Brand on Mobile / Page Title on Desktop */}
+            <div className="flex items-center gap-2 min-w-0">
               <Link href="/" className="md:hidden shrink-0" title="Beranda Mars Hub">
-                <MarsLogo size={32} />
+                <MarsLogo size={30} />
               </Link>
               <div className="min-w-0">
-                <p className="md:hidden font-extrabold text-sm leading-tight truncate text-[var(--text-primary)]">
+                <p className="md:hidden font-extrabold text-xs leading-tight truncate text-[var(--text-primary)]">
                   Mars Hub
                 </p>
                 <p className="hidden md:block font-bold text-sm text-[var(--text-primary)] truncate">
@@ -251,15 +297,45 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     settingsItems.find((s) => s.href === pathname)?.label ??
                     (pathname === '/impor-ekspor' ? 'Impor & Ekspor Excel' : 'Mars Hub')}
                 </p>
-                <p className="text-[11px] text-[var(--text-secondary)] truncate">
+                <p className="text-[10px] sm:text-[11px] text-[var(--text-secondary)] truncate">
                   {currentUser.shortName} · {roleLabelId(currentUser.appRole)}
                 </p>
               </div>
             </div>
 
-            {/* Right Controls: Bell Notifications + Combined Avatar (Account Switch & Theme) */}
-            <div className="flex items-center gap-2 shrink-0">
-              {/* Notification Bell */}
+            {/* Center/Right Controls: Bar/Kitchen Space Switcher + Bell + Avatar */}
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              {/* Bar / Kitchen Space Switcher */}
+              <div
+                className="inline-flex rounded-full p-0.5 solid-muted"
+                role="group"
+                aria-label="Pilih ruang Bar atau Kitchen"
+              >
+                <button
+                  type="button"
+                  onClick={() => setActiveSpace('bar')}
+                  className={`px-2.5 sm:px-3 py-1 rounded-full text-[11px] font-extrabold transition cursor-pointer ${
+                    activeSpace === 'bar'
+                      ? activeNavClass
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  Bar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveSpace('kitchen')}
+                  className={`px-2.5 sm:px-3 py-1 rounded-full text-[11px] font-extrabold transition cursor-pointer ${
+                    activeSpace === 'kitchen'
+                      ? activeNavClass
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  Kitchen
+                </button>
+              </div>
+
+              {/* Notification Bell (scoped to activeSpace) */}
               <div ref={bellRef} className="relative">
                 <button
                   type="button"
@@ -268,11 +344,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     setAvatarOpen(false);
                   }}
                   aria-label="Notifikasi"
-                  className="relative w-9 h-9 rounded-full solid-surface flex items-center justify-center hover:opacity-90 transition cursor-pointer"
+                  className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-full solid-surface flex items-center justify-center hover:opacity-90 transition cursor-pointer"
                 >
                   <Bell className="w-4 h-4 text-[var(--text-primary)]" />
                   {totalNotifications > 0 && (
-                    <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#2F4948] text-[#F4EFE5] border border-[#E3C493] text-[10px] font-extrabold flex items-center justify-center tabular-nums">
+                    <span className="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-[#2F4948] text-[#F4EFE5] border border-[#E3C493] text-[10px] font-extrabold flex items-center justify-center tabular-nums">
                       {totalNotifications}
                     </span>
                   )}
@@ -282,7 +358,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <div className="absolute right-0 mt-2 w-72 sm:w-80 solid-surface rounded-[18px] shadow-2xl p-3.5 z-50">
                     <div className="flex items-center justify-between pb-2 mb-2 border-b border-[var(--border-solid)]">
                       <span className="text-xs font-extrabold uppercase tracking-wider text-[var(--text-primary)]">
-                        Notifikasi Operasional
+                        Notifikasi {activeSpace === 'bar' ? 'Bar' : 'Kitchen'}
                       </span>
                       <span className="text-xs font-bold text-[var(--text-secondary)] tabular-nums">
                         {totalNotifications} item
@@ -291,7 +367,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
                     {totalNotifications === 0 ? (
                       <p className="text-xs text-[var(--text-secondary)] py-3 text-center">
-                        Semua operasional aman, tidak ada notifikasi tertunda.
+                        Ruang {activeSpace === 'bar' ? 'Bar' : 'Kitchen'} aman, tidak ada
+                        notifikasi tertunda.
                       </p>
                     ) : (
                       <div className="space-y-2">
@@ -302,24 +379,38 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                             className="block p-2.5 rounded-xl solid-muted hover:opacity-90 transition"
                           >
                             <p className="text-xs font-bold text-[var(--text-primary)]">
-                              Stok & Transfer Divisi
+                              Stok &amp; Transfer {activeSpace === 'bar' ? 'Bar' : 'Kitchen'}
                             </p>
                             <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
-                              {stokBadgeCount} item menipis atau menunggu konfirmasi transfer.
+                              {stokBadgeCount} item menipis atau menunggu konfirmasi.
                             </p>
                           </Link>
                         )}
-                        {canAccessGudang && itemsToBuyCount > 0 && (
+                        {canAccessGudang && spaceToBuyCount > 0 && (
                           <Link
                             href="/gudang"
                             onClick={() => setBellOpen(false)}
                             className="block p-2.5 rounded-xl solid-muted hover:opacity-90 transition"
                           >
                             <p className="text-xs font-bold text-[var(--text-primary)]">
-                              Daftar Belanja Gudang
+                              Belanja Gudang ({activeSpace === 'bar' ? 'Bar' : 'Kitchen'})
                             </p>
                             <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
-                              {itemsToBuyCount} barang perlu dibeli untuk stok aman.
+                              {spaceToBuyCount} barang perlu dibeli.
+                            </p>
+                          </Link>
+                        )}
+                        {unassignedCount > 0 && (
+                          <Link
+                            href="/gudang"
+                            onClick={() => setBellOpen(false)}
+                            className="block p-2.5 rounded-xl solid-muted hover:opacity-90 transition"
+                          >
+                            <p className="text-xs font-bold text-[var(--text-primary)]">
+                              Barang Gudang Tanpa Divisi
+                            </p>
+                            <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+                              {unassignedCount} item perlu ditentukan divisinya oleh Admin.
                             </p>
                           </Link>
                         )}
@@ -330,7 +421,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                             className="block p-2.5 rounded-xl solid-muted hover:opacity-90 transition"
                           >
                             <p className="text-xs font-bold text-[var(--text-primary)]">
-                              Pengajuan Libur Menunggu
+                              Pengajuan Libur {activeSpace === 'bar' ? 'Bar' : 'Kitchen'}
                             </p>
                             <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
                               {pendingLeavesCount} pengajuan menunggu persetujuan.
@@ -352,7 +443,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     setBellOpen(false);
                   }}
                   aria-label="Menu akun dan tema"
-                  className="flex items-center gap-2 pl-1 pr-2 py-1 rounded-full solid-surface hover:opacity-90 transition cursor-pointer"
+                  className="flex items-center gap-1.5 pl-1 pr-1.5 sm:pr-2 py-1 rounded-full solid-surface hover:opacity-90 transition cursor-pointer"
                 >
                   <span
                     className="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-extrabold text-[#F4EFE5] shrink-0"
@@ -360,7 +451,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   >
                     {initials}
                   </span>
-                  <span className="hidden sm:inline text-xs font-bold text-[var(--text-primary)] max-w-[100px] truncate">
+                  <span className="hidden sm:inline text-xs font-bold text-[var(--text-primary)] max-w-[90px] truncate">
                     {currentUser.shortName}
                   </span>
                   <ChevronDown className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
@@ -368,7 +459,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
                 {avatarOpen && (
                   <div className="absolute right-0 mt-2 w-72 solid-surface rounded-[18px] shadow-2xl p-3 z-50">
-                    {/* Active User Header */}
                     <div className="flex items-center gap-2.5 pb-2.5 mb-2.5 border-b border-[var(--border-solid)]">
                       <span
                         className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-extrabold text-[#F4EFE5] shrink-0"
@@ -386,7 +476,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       </div>
                     </div>
 
-                    {/* Theme Toggle */}
                     <button
                       type="button"
                       onClick={toggleTheme}
@@ -405,7 +494,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       </span>
                     </button>
 
-                    {/* Account Switcher */}
                     <div className="mb-2.5">
                       <p className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--text-secondary)] px-1 mb-1">
                         Pindah Akun
@@ -440,7 +528,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       </div>
                     </div>
 
-                    {/* Settings Links (useful on mobile & quick jump on desktop) */}
                     {settingsItems.length > 0 && (
                       <div className="pt-2 mb-2 border-t border-[var(--border-solid)] space-y-1">
                         <p className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--text-secondary)] px-1">
@@ -470,7 +557,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       </div>
                     )}
 
-                    {/* Login Page Link */}
                     <Link
                       href="/login"
                       onClick={() => setAvatarOpen(false)}
@@ -491,10 +577,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </main>
       </div>
 
-      {/* Mobile Floating Pill Tab Bar (4 Main Menus) */}
+      {/* Mobile Floating Pill Tab Bar (4 menu untuk Bar, 5 menu muat rapi di 360px untuk Kitchen) */}
       <nav
         aria-label="Navigasi bawah"
-        className="md:hidden fixed bottom-3 left-1/2 -translate-x-1/2 w-[calc(100%-24px)] max-w-md z-30 glass-nav !rounded-full px-2 py-1.5 flex items-center justify-around"
+        className="md:hidden fixed bottom-3 left-1/2 -translate-x-1/2 w-[calc(100%-16px)] max-w-md z-30 glass-nav !rounded-full px-1.5 py-1.5 flex items-center justify-between gap-0.5"
       >
         {mainNavItems.map((item) => {
           const Icon = item.icon;
@@ -503,12 +589,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Link
               key={item.href}
               href={item.href}
-              className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-2 rounded-full text-[11px] font-bold transition ${
+              className={`flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-full text-[10px] font-bold leading-tight transition ${
                 active ? activeNavClass : 'text-[var(--text-primary)]'
               }`}
             >
               <Icon className="w-4 h-4 shrink-0" />
-              <span className="truncate">{item.label}</span>
+              <span className="truncate max-w-full">{item.mobileLabel}</span>
             </Link>
           );
         })}

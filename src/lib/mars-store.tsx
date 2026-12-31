@@ -33,6 +33,7 @@ const STORAGE_KEY = 'mars-shift-state-v1';
 
 interface PersistedState {
   currentUserId: string;
+  activeSpace: Division;
   theme: 'light' | 'dark';
   staffList: StaffMember[];
   shiftCodes: Record<string, ShiftCodeDef>;
@@ -48,6 +49,7 @@ interface MarsStoreContextValue extends PersistedState {
   allAccounts: StaffMember[];
   canEditDivision: (division: Division) => boolean;
   isPlanner: boolean;
+  setActiveSpace: (space: Division) => void;
   setCurrentUserId: (id: string) => void;
   toggleTheme: () => void;
   getOrCreateSchedule: (division: Division, weekStart: string) => WeeklySchedule;
@@ -115,6 +117,7 @@ const MarsStoreContext = createContext<MarsStoreContextValue | null>(null);
 function makeInitialState(anchorDateStr = '2026-12-31'): PersistedState {
   return {
     currentUserId: 'bar-andika',
+    activeSpace: 'bar',
     theme: 'light',
     staffList: INITIAL_STAFF,
     shiftCodes: INITIAL_SHIFT_CODES,
@@ -142,7 +145,10 @@ export function MarsStoreProvider({ children }: { children: React.ReactNode }) {
       if (raw) {
         const parsed = JSON.parse(raw) as PersistedState;
         if (parsed && Array.isArray(parsed.staffList) && Array.isArray(parsed.schedules)) {
-          setState(parsed);
+          setState({
+            ...parsed,
+            activeSpace: parsed.activeSpace === 'kitchen' ? 'kitchen' : 'bar',
+          });
         }
       } else {
         setState(makeInitialState(nowDate));
@@ -929,7 +935,20 @@ export function MarsStoreProvider({ children }: { children: React.ReactNode }) {
     allAccounts,
     canEditDivision,
     isPlanner,
-    setCurrentUserId: (id) => setState((prev) => ({ ...prev, currentUserId: id })),
+    setActiveSpace: (space) => setState((prev) => ({ ...prev, activeSpace: space })),
+    setCurrentUserId: (id) =>
+      setState((prev) => {
+        const target =
+          id === ADMIN_ACCOUNT.id
+            ? ADMIN_ACCOUNT
+            : prev.staffList.find((s) => s.id === id);
+        return {
+          ...prev,
+          currentUserId: id,
+          activeSpace:
+            target && target.appRole !== 'admin' ? target.division : prev.activeSpace,
+        };
+      }),
     toggleTheme: () =>
       setState((prev) => ({ ...prev, theme: prev.theme === 'light' ? 'dark' : 'light' })),
     getOrCreateSchedule,

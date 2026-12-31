@@ -1,8 +1,12 @@
 import { StaffMember } from '@/types/shift';
+import { addDays } from './timezone';
 import {
   InventoryItem,
   InventoryPeriod,
   InventoryTransaction,
+  KitchenMenuItem,
+  MajooColumnMapping,
+  MajooSalesEntry,
   RolePermissionMatrix,
   ShoppingListItem,
   StockOpnameCount,
@@ -32,6 +36,7 @@ export const DEFAULT_ROLE_PERMISSIONS: RolePermissionMatrix = {
     koreksi_approval: true,
     gudang_belanja: true,
     kelola_akses: true,
+    menu_rekap: true,
   },
   captain_bar: {
     jadwal: true,
@@ -40,6 +45,7 @@ export const DEFAULT_ROLE_PERMISSIONS: RolePermissionMatrix = {
     koreksi_approval: true,
     gudang_belanja: true,
     kelola_akses: false,
+    menu_rekap: false,
   },
   head_chef: {
     jadwal: true,
@@ -48,6 +54,7 @@ export const DEFAULT_ROLE_PERMISSIONS: RolePermissionMatrix = {
     koreksi_approval: true,
     gudang_belanja: true,
     kelola_akses: false,
+    menu_rekap: true,
   },
   staf: {
     jadwal: true,
@@ -56,6 +63,7 @@ export const DEFAULT_ROLE_PERMISSIONS: RolePermissionMatrix = {
     koreksi_approval: false,
     gudang_belanja: false,
     kelola_akses: false,
+    menu_rekap: true,
   },
 };
 
@@ -85,6 +93,7 @@ export const INITIAL_WAREHOUSE_ITEMS: InventoryItem[] = [
     scope: 'warehouse',
     stockLevel: null,
     category: 'Bar',
+    ownerDivision: 'bar',
     unit: 'pack',
     unitPrice: 210000,
     minStock: 4,
@@ -97,6 +106,7 @@ export const INITIAL_WAREHOUSE_ITEMS: InventoryItem[] = [
     scope: 'warehouse',
     stockLevel: null,
     category: 'Bar',
+    ownerDivision: 'bar',
     unit: 'pack',
     unitPrice: 41701,
     minStock: 3,
@@ -109,6 +119,7 @@ export const INITIAL_WAREHOUSE_ITEMS: InventoryItem[] = [
     scope: 'warehouse',
     stockLevel: null,
     category: 'Bar',
+    ownerDivision: 'bar',
     unit: 'botol',
     unitPrice: 95000,
     minStock: 3,
@@ -121,6 +132,7 @@ export const INITIAL_WAREHOUSE_ITEMS: InventoryItem[] = [
     scope: 'warehouse',
     stockLevel: null,
     category: 'Bar',
+    ownerDivision: 'bar',
     unit: 'karton',
     unitPrice: 216000,
     minStock: 3,
@@ -133,6 +145,7 @@ export const INITIAL_WAREHOUSE_ITEMS: InventoryItem[] = [
     scope: 'warehouse',
     stockLevel: null,
     category: 'Bar',
+    ownerDivision: 'bar',
     unit: 'pack',
     unitPrice: 26500,
     minStock: 6,
@@ -145,6 +158,7 @@ export const INITIAL_WAREHOUSE_ITEMS: InventoryItem[] = [
     scope: 'warehouse',
     stockLevel: null,
     category: 'Kitchen',
+    ownerDivision: 'kitchen',
     unit: 'sak',
     unitPrice: 375000,
     minStock: 2,
@@ -157,6 +171,7 @@ export const INITIAL_WAREHOUSE_ITEMS: InventoryItem[] = [
     scope: 'warehouse',
     stockLevel: null,
     category: 'Kitchen',
+    ownerDivision: 'kitchen',
     unit: 'pack',
     unitPrice: 11000,
     minStock: 5,
@@ -169,6 +184,7 @@ export const INITIAL_WAREHOUSE_ITEMS: InventoryItem[] = [
     scope: 'warehouse',
     stockLevel: null,
     category: 'Kitchen',
+    ownerDivision: 'kitchen',
     unit: 'pack',
     unitPrice: 18500,
     minStock: 4,
@@ -181,6 +197,7 @@ export const INITIAL_WAREHOUSE_ITEMS: InventoryItem[] = [
     scope: 'warehouse',
     stockLevel: null,
     category: 'Kitchen',
+    ownerDivision: 'kitchen',
     unit: 'pack',
     unitPrice: 14500,
     minStock: 8,
@@ -938,6 +955,7 @@ export function buildInitialShoppingList(anchorDate = '2026-12-31'): ShoppingLis
     {
       id: 'shop-1',
       warehouseItemId: 'wh-b0001',
+      division: 'bar',
       itemName: 'Arabica Aceh Gayo Espresso 900gr/pack',
       itemCode: 'B0001',
       category: 'Bar',
@@ -953,6 +971,7 @@ export function buildInitialShoppingList(anchorDate = '2026-12-31'): ShoppingLis
     {
       id: 'shop-2',
       warehouseItemId: 'wh-b0060',
+      division: 'bar',
       itemName: 'Freshmilk Greenfield 1L/pack',
       itemCode: 'B0060',
       category: 'Bar',
@@ -968,6 +987,7 @@ export function buildInitialShoppingList(anchorDate = '2026-12-31'): ShoppingLis
     {
       id: 'shop-3',
       warehouseItemId: 'wh-k0001',
+      division: 'kitchen',
       itemName: 'Beras Bintang 25kg/sak',
       itemCode: 'K0001',
       category: 'Kitchen',
@@ -981,4 +1001,68 @@ export function buildInitialShoppingList(anchorDate = '2026-12-31'): ShoppingLis
       notes: 'Sisa gudang 1 sak (< min 2 sak)',
     },
   ];
+}
+
+
+export const DEFAULT_MAJOO_COLUMN_MAPPING: MajooColumnMapping = {
+  dateCol: 'Tanggal',
+  skuCol: 'SKU',
+  nameCol: 'Nama Produk',
+  qtyCol: 'Jumlah',
+};
+
+// Daftar makanan default dari kolom FOOD di Kode_Unik_Daftar_Menu_Majoo.xlsx
+export const INITIAL_KITCHEN_MENU_ITEMS: KitchenMenuItem[] = [
+  { id: 'km-1', sku: 'FD-001', name: 'Nasi Goreng Mars', category: 'FOOD', isActive: true },
+  { id: 'km-2', sku: 'FD-002', name: 'Chicken Katsu Curry', category: 'FOOD', isActive: true },
+  { id: 'km-3', sku: 'FD-003', name: 'Beef Rice Bowl Sambal Matah', category: 'FOOD', isActive: true },
+  { id: 'km-4', sku: 'FD-004', name: 'Spaghetti Carbonara', category: 'FOOD', isActive: true },
+  { id: 'km-5', sku: 'FD-005', name: 'Spaghetti Aglio Olio', category: 'FOOD', isActive: true },
+  { id: 'km-6', sku: 'FD-006', name: 'French Fries', category: 'FOOD', isActive: true },
+  { id: 'km-7', sku: 'FD-007', name: 'Mix Platter Mars', category: 'FOOD', isActive: true },
+  { id: 'km-8', sku: 'FD-008', name: 'Cireng Bumbu Rujak', category: 'FOOD', isActive: true },
+  { id: 'km-9', sku: 'FD-009', name: 'Pisang Goreng Keju', category: 'FOOD', isActive: true },
+  { id: 'km-10', sku: 'FD-010', name: 'Croissant Butter', category: 'FOOD', isActive: true },
+];
+
+export function buildSampleMajooSales(anchorDate = '2026-12-31'): MajooSalesEntry[] {
+  const d0 = addDays(anchorDate, 0);
+  const d1 = addDays(anchorDate, -1);
+  const d2 = addDays(anchorDate, -2);
+  const d4 = addDays(anchorDate, -4); // sengaja sisakan d3 (Senin) tanpa data untuk uji penanda tanggal kosong
+  const d7 = addDays(anchorDate, -7);
+
+  const rows: Array<[string, string, string, number]> = [
+    [d0, 'FD-001', 'Nasi Goreng Mars', 18],
+    [d0, 'FD-002', 'Chicken Katsu Curry', 14],
+    [d0, 'FD-006', 'French Fries', 22],
+    [d0, 'FD-008', 'Cireng Bumbu Rujak', 11],
+    [d0, 'FD-004', 'Spaghetti Carbonara', 9],
+    [d0, 'FD-009', 'Pisang Goreng Keju', 5],
+    [d1, 'FD-001', 'Nasi Goreng Mars', 15],
+    [d1, 'FD-003', 'Beef Rice Bowl Sambal Matah', 12],
+    [d1, 'FD-006', 'French Fries', 19],
+    [d1, 'FD-007', 'Mix Platter Mars', 10],
+    [d1, 'FD-010', 'Croissant Butter', 4],
+    [d2, 'FD-002', 'Chicken Katsu Curry', 16],
+    [d2, 'FD-005', 'Spaghetti Aglio Olio', 8],
+    [d2, 'FD-006', 'French Fries', 17],
+    [d4, 'FD-001', 'Nasi Goreng Mars', 14],
+    [d4, 'FD-003', 'Beef Rice Bowl Sambal Matah', 9],
+    [d7, 'FD-001', 'Nasi Goreng Mars', 12],
+    [d7, 'FD-006', 'French Fries', 15],
+  ];
+
+  return rows.map(([saleDate, sku, menuName, qtySold], idx) => ({
+    id: `sample-majoo-${idx + 1}`,
+    division: 'kitchen',
+    saleDate,
+    sku,
+    menuName,
+    qtySold,
+    isSample: true,
+    sourceFile: 'Data contoh',
+    uploadedBy: 'Sistem',
+    createdAt: `${saleDate}T23:05:00+07:00`,
+  }));
 }

@@ -14,12 +14,14 @@ const MODULE_LABELS: Array<{ key: ModuleKey; label: string; desc: string }> = [
   { key: 'stok_kitchen', label: 'Stok Opname Kitchen', desc: 'Input & lihat stok Central / Prep / Use Kitchen' },
   { key: 'koreksi_approval', label: 'Setujui Koreksi Stok', desc: 'Approve atau tolak koreksi stok divisi' },
   { key: 'gudang_belanja', label: 'Gudang & Belanja', desc: 'Kelola Purchase Store, kirim ke Central & daftar belanja' },
+  { key: 'menu_rekap', label: 'Menu & Rekap Kitchen', desc: 'Daftar menu makanan Majoo, unggah laporan, & rekap penjualan' },
   { key: 'kelola_akses', label: 'Kelola Hak Akses', desc: 'Ubah matriks hak akses tiap peran' },
 ];
 
 export default function StafDanKodePage() {
   const {
     currentUser,
+    activeSpace,
     staffList,
     shiftCodes,
     rules,
@@ -42,7 +44,7 @@ export default function StafDanKodePage() {
       }
     }
   }, [currentUser.appRole]);
-  const [divFilter, setDivFilter] = useState<Division>(currentUser.division);
+  const divFilter: Division = activeSpace;
   const [editingStaff, setEditingStaff] = useState<(Omit<StaffMember, 'id'> & { id?: string }) | null>(
     null,
   );
@@ -148,20 +150,9 @@ export default function StafDanKodePage() {
       {tab === 'staf' ? (
         <div className="solid-surface rounded-3xl p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex gap-1 solid-muted rounded-xl p-1">
-              {(['bar', 'kitchen'] as Division[]).map((d) => (
-                <button
-                  key={d}
-                  type="button"
-                  onClick={() => setDivFilter(d)}
-                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
-                    divFilter === d ? 'bg-[#B4492D] text-white' : 'opacity-75'
-                  }`}
-                >
-                  {d === 'bar' ? 'Bar' : 'Kitchen'} ({staffList.filter((s) => s.division === d && s.isActive).length})
-                </button>
-              ))}
-            </div>
+            <span className="px-3.5 py-1.5 rounded-full solid-muted text-xs font-extrabold">
+              Ruang {divFilter === 'bar' ? 'Bar' : 'Kitchen'} ({staffList.filter((s) => s.division === divFilter && s.isActive).length} aktif)
+            </span>
 
             {canEditSelectedDiv && (
               <button
@@ -322,20 +313,9 @@ export default function StafDanKodePage() {
                   Jam selesai EV default 23.00 dan dapat diubah kapan saja.
                 </p>
               </div>
-              <div className="flex gap-1 solid-muted rounded-xl p-1">
-                {(['bar', 'kitchen'] as Division[]).map((d) => (
-                  <button
-                    key={d}
-                    type="button"
-                    onClick={() => setDivFilter(d)}
-                    className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer ${
-                      divFilter === d ? 'bg-[#B4492D] text-white' : 'opacity-75'
-                    }`}
-                  >
-                    {d === 'bar' ? 'Bar' : 'Kitchen'}
-                  </button>
-                ))}
-              </div>
+              <span className="px-3 py-1.5 rounded-xl solid-muted text-xs font-extrabold">
+                Ruang {divFilter === 'bar' ? 'Bar' : 'Kitchen'}
+              </span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

@@ -45,6 +45,7 @@ export default function JadwalPage() {
   const {
     todayWib,
     currentUser,
+    activeSpace,
     staffList,
     shiftCodes,
     rules,
@@ -66,7 +67,7 @@ export default function JadwalPage() {
 
   const currentMonday = getMondayOfWeek(todayWib);
 
-  const [division, setDivision] = useState<Division>(currentUser.division);
+  const division: Division = activeSpace;
   const [weekStart, setWeekStart] = useState<string>(addDays(currentMonday, 7)); // default next week planning, user can switch easily
   const [selectedMobileDay, setSelectedMobileDay] = useState<number>(0);
 
@@ -297,26 +298,9 @@ export default function JadwalPage() {
             </Link>
           </div>
 
-          {/* Tab Bar & Kitchen */}
-          <div className="solid-surface rounded-2xl p-1 flex gap-1">
-            {(['bar', 'kitchen'] as Division[]).map((d) => (
-              <button
-                key={d}
-                type="button"
-                onClick={() => {
-                  setDivision(d);
-                  setSwapFirst(null);
-                }}
-                className={`px-4 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
-                  division === d
-                    ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]'
-                    : 'text-[var(--text-secondary)]'
-                }`}
-              >
-                {d === 'bar' ? 'Barista' : 'Kitchen'}
-              </button>
-            ))}
-          </div>
+          <span className="px-3 py-1.5 rounded-full solid-muted text-xs font-extrabold">
+            Ruang {division === 'bar' ? 'Bar' : 'Kitchen'}
+          </span>
 
           {/* Navigator Minggu */}
           <div className="solid-surface rounded-2xl p-1 flex items-center gap-1">

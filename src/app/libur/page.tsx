@@ -10,6 +10,7 @@ export default function LiburPage() {
   const {
     todayWib,
     currentUser,
+    activeSpace,
     staffList,
     leaveRequests,
     rules,
@@ -18,16 +19,16 @@ export default function LiburPage() {
     reviewLeaveRequest,
   } = useMarsStore();
 
-  const myRule = rules[currentUser.division];
+  const myRule = rules[activeSpace];
   const minAllowedDate = addDays(todayWib, myRule.leaveDeadlineDaysBefore);
 
-  const [selectedStaffId, setSelectedStaffId] = useState(currentUser.id);
+  const spaceStaff = staffList.filter((s) => s.division === activeSpace && s.isActive);
+  const [selectedStaffId, setSelectedStaffId] = useState(
+    currentUser.division === activeSpace ? currentUser.id : (spaceStaff[0]?.id ?? currentUser.id),
+  );
   const [leaveDate, setLeaveDate] = useState(addDays(todayWib, myRule.leaveDeadlineDaysBefore + 2));
   const [reason, setReason] = useState('');
   const [feedback, setFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
-  const [filterDiv, setFilterDiv] = useState<Division | 'all'>(
-    canEditDivision('bar') ? 'bar' : canEditDivision('kitchen') ? 'kitchen' : 'all',
-  );
 
   // Deteksi bentrok live saat user memilih tanggal
   const targetStaff = staffList.find((s) => s.id === selectedStaffId) ?? currentUser;
@@ -59,7 +60,7 @@ export default function LiburPage() {
   };
 
   const visibleRequests = leaveRequests.filter((l) => {
-    if (filterDiv !== 'all' && l.division !== filterDiv) return false;
+    if (l.division !== activeSpace) return false;
     if (canEditDivision(l.division)) return true;
     return l.staffId === currentUser.id;
   });
@@ -178,21 +179,10 @@ export default function LiburPage() {
         {/* Daftar Pengajuan */}
         <div className="lg:col-span-7 solid-surface rounded-3xl p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-bold text-base">Daftar Pengajuan & Persetujuan</h2>
-            <div className="flex gap-1 solid-muted rounded-xl p-1">
-              {(['all', 'bar', 'kitchen'] as const).map((d) => (
-                <button
-                  key={d}
-                  type="button"
-                  onClick={() => setFilterDiv(d)}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer ${
-                    filterDiv === d ? 'bg-[#B4492D] text-white' : 'opacity-70'
-                  }`}
-                >
-                  {d === 'all' ? 'Semua' : d === 'bar' ? 'Bar' : 'Kitchen'}
-                </button>
-              ))}
-            </div>
+            <h2 className="font-bold text-base">Daftar Pengajuan &amp; Persetujuan</h2>
+            <span className="px-3 py-1 rounded-full solid-muted text-xs font-bold">
+              Ruang {activeSpace === 'bar' ? 'Bar' : 'Kitchen'}
+            </span>
           </div>
 
           <div className="space-y-3">

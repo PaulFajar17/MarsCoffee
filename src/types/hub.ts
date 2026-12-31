@@ -6,7 +6,8 @@ export type ModuleKey =
   | 'stok_kitchen'
   | 'koreksi_approval'
   | 'gudang_belanja'
-  | 'kelola_akses';
+  | 'kelola_akses'
+  | 'menu_rekap';
 
 export type RolePermissionMatrix = Record<AppRole, Record<ModuleKey, boolean>>;
 
@@ -40,6 +41,7 @@ export interface InventoryItem {
   containerTareWeight?: number; // gram/ml berat botol/wadah untuk level 'use'
   minStock: number; // batas minimum per barang
   warehouseItemId?: string; // pemetaan barang gudang -> Central Bar/Kitchen
+  ownerDivision?: Division | null; // penanda divisi untuk barang gudang (null = belum ditentukan Admin)
   isActive: boolean;
 }
 
@@ -130,6 +132,7 @@ export type ShoppingStatus = 'perlu_dibeli' | 'dipesan' | 'diterima';
 export interface ShoppingListItem {
   id: string;
   warehouseItemId: string;
+  division?: Division | null;
   itemName: string;
   itemCode: string;
   category: string;
@@ -243,4 +246,33 @@ export interface ParsedPurchaseStorePreview {
     recordedBy: string;
   }>;
   issues: ExcelInventoryIssue[];
+}
+
+
+export interface KitchenMenuItem {
+  id: string;
+  sku: string;
+  name: string;
+  category: 'FOOD';
+  isActive: boolean;
+}
+
+export interface MajooSalesEntry {
+  id: string;
+  division: 'kitchen';
+  saleDate: string; // YYYY-MM-DD
+  sku: string;
+  menuName: string;
+  qtySold: number;
+  isSample: boolean;
+  sourceFile?: string;
+  uploadedBy: string;
+  createdAt: string;
+}
+
+export interface MajooColumnMapping {
+  dateCol: string;
+  skuCol: string;
+  nameCol: string;
+  qtyCol: string;
 }

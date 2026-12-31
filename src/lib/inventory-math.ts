@@ -214,6 +214,7 @@ export function mergeAutoShoppingSuggestions(params: {
       nextList.unshift({
         id: `shop-${row.item.id}-${Date.now().toString(36)}`,
         warehouseItemId: row.item.id,
+        division: row.item.ownerDivision ?? null,
         itemName: row.item.name,
         itemCode: row.item.code,
         category: row.item.category,

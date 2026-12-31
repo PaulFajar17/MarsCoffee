@@ -5,9 +5,12 @@ import Link from 'next/link';
 import {
   ArrowRight,
   CalendarDays,
+  Check,
   ClipboardCheck,
   Clock,
+  Coffee,
   ShieldCheck,
+  UtensilsCrossed,
   Warehouse,
 } from 'lucide-react';
 import { Division } from '@/types/shift';
@@ -32,6 +35,8 @@ function getInitials(name: string): string {
 export default function MarsHubPortalPage() {
   const {
     currentUser,
+    activeSpace,
+    setActiveSpace,
     staffList,
     schedules,
     shiftCodes,
@@ -43,8 +48,9 @@ export default function MarsHubPortalPage() {
     lowStockCountByDivision,
     pendingTransfersByDivision,
     pendingCorrectionsCount,
-    warehouseSummary,
-    shoppingList,
+    getWarehouseSummaryByDivision,
+    getShoppingListByDivision,
+    itemsToBuyCountByDivision,
     getOpenPeriod,
   } = useHubStore();
 
@@ -55,7 +61,6 @@ export default function MarsHubPortalPage() {
     minutes: 0,
     decimalHour: 8,
   }));
-  const [activeDiv, setActiveDiv] = useState<Division>(currentUser.division);
 
   useEffect(() => {
     const syncId = setTimeout(() => {
@@ -95,33 +100,31 @@ export default function MarsHubPortalPage() {
 
   const barOnDuty = getOnDutyStaff('bar');
   const kitchenOnDuty = getOnDutyStaff('kitchen');
-  const activeSch = getVisibleSchedule(activeDiv);
 
-  const mySchedule = getVisibleSchedule(currentUser.division);
-  const myTodayAssign = mySchedule?.assignments[assignmentKey(currentUser.id, nowParts.dateStr)];
+  // Data ruang aktif (hanya 1 divisi)
+  const spaceLabel = activeSpace === 'bar' ? 'Bar' : 'Kitchen';
+  const activeOnDuty = activeSpace === 'bar' ? barOnDuty : kitchenOnDuty;
+  const activeSch = getVisibleSchedule(activeSpace);
+
+  const mySchedule = getVisibleSchedule(activeSpace);
+  const myTodayAssign =
+    currentUser.division === activeSpace
+      ? mySchedule?.assignments[assignmentKey(currentUser.id, nowParts.dateStr)]
+      : undefined;
   const myTodayDef = myTodayAssign ? shiftCodes[myTodayAssign.shiftCode] : undefined;
 
   const showJadwal = canAccessModule('jadwal');
-  const showStokBar = canAccessModule('stok_bar');
-  const showStokKitchen = canAccessModule('stok_kitchen');
-  const showStok = showStokBar || showStokKitchen;
+  const showStok =
+    activeSpace === 'bar' ? canAccessModule('stok_bar') : canAccessModule('stok_kitchen');
   const showGudang = canAccessModule('gudang_belanja');
 
-  const barSummary = showStokBar ? getDivisionSummary('bar') : [];
-  const kitchenSummary = showStokKitchen ? getDivisionSummary('kitchen') : [];
-  const totalStockItems = barSummary.length + kitchenSummary.length;
+  const activeStockSummary = showStok ? getDivisionSummary(activeSpace) : [];
+  const totalStockItems = activeStockSummary.length;
+  const activeLowStockCount = lowStockCountByDivision[activeSpace];
+  const activeIncomingTransfers = pendingTransfersByDivision[activeSpace].length;
+  const activePendingCorrections = pendingCorrectionsCount[activeSpace];
 
-  const visibleLowStockCount =
-    (showStokBar ? lowStockCountByDivision.bar : 0) +
-    (showStokKitchen ? lowStockCountByDivision.kitchen : 0);
-  const visibleIncomingTransfers =
-    (showStokBar ? pendingTransfersByDivision.bar.length : 0) +
-    (showStokKitchen ? pendingTransfersByDivision.kitchen.length : 0);
-  const visiblePendingCorrections =
-    (showStokBar ? pendingCorrectionsCount.bar : 0) +
-    (showStokKitchen ? pendingCorrectionsCount.kitchen : 0);
-
-  const safeStockItems = Math.max(0, totalStockItems - visibleLowStockCount);
+  const safeStockItems = Math.max(0, totalStockItems - activeLowStockCount);
   const safeStockPct =
     totalStockItems > 0 ? Math.round((safeStockItems / totalStockItems) * 100) : 100;
 
@@ -130,12 +133,14 @@ export default function MarsHubPortalPage() {
   const ringCircumference = 2 * Math.PI * ringRadius;
   const ringDashOffset = ringCircumference * (1 - safeStockPct / 100);
 
-  // Gudang & Belanja segmented progress
-  const totalWarehouseItems = warehouseSummary.length;
-  const warehouseLowCount = warehouseSummary.filter((w) => w.isLowStock).length;
+  // Gudang & Belanja terisolasi ke divisi aktif
+  const activeWarehouseRows = getWarehouseSummaryByDivision(activeSpace);
+  const activeShoppingList = getShoppingListByDivision(activeSpace);
+  const totalWarehouseItems = activeWarehouseRows.length;
+  const warehouseLowCount = activeWarehouseRows.filter((w) => w.isLowStock).length;
   const warehouseSafeCount = Math.max(0, totalWarehouseItems - warehouseLowCount);
-  const orderedCount = shoppingList.filter((s) => s.status === 'dipesan').length;
-  const needBuyCount = shoppingList.filter((s) => s.status === 'perlu_dibeli').length;
+  const orderedCount = activeShoppingList.filter((s) => s.status === 'dipesan').length;
+  const needBuyCount = activeShoppingList.filter((s) => s.status === 'perlu_dibeli').length;
 
   const segTotal = Math.max(1, warehouseSafeCount + warehouseLowCount + orderedCount + needBuyCount);
   const segSafePct = (warehouseSafeCount / segTotal) * 100;
@@ -158,10 +163,8 @@ export default function MarsHubPortalPage() {
             Halo, {currentUser.shortName}
           </h1>
           <p className="label-text text-[var(--text-secondary)] mt-0.5">
-            {currentUser.position} ·{' '}
-            <strong className="text-[var(--text-primary)]">
-              {roleLabelId(currentUser.appRole)}
-            </strong>
+            Ruang aktif: <strong className="text-[var(--text-primary)]">{spaceLabel}</strong> ·{' '}
+            {currentUser.position} ({roleLabelId(currentUser.appRole)})
           </p>
         </div>
 
@@ -175,21 +178,117 @@ export default function MarsHubPortalPage() {
         )}
       </div>
 
-      {/* 3 Kartu Utama Beranda: Stok Menipis, Gudang & Belanja, Siapa di Mars Sekarang */}
+      {/* PORTAL AWAL: 2 Kartu Besar BAR & KITCHEN */}
+      <section aria-label="Pilih Ruang Kerja">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {(
+            [
+              {
+                id: 'bar' as Division,
+                title: 'Ruang BAR',
+                subtitle: 'Jadwal Barista, Stok Central & Use, Gudang Bar',
+                icon: Coffee,
+                onDutyCount: barOnDuty.length,
+                lowStock: lowStockCountByDivision.bar,
+                toBuy: itemsToBuyCountByDivision.bar,
+              },
+              {
+                id: 'kitchen' as Division,
+                title: 'Ruang KITCHEN',
+                subtitle: 'Jadwal Kitchen, Stok Central/Prep/Use, Gudang, Menu & Rekap',
+                icon: UtensilsCrossed,
+                onDutyCount: kitchenOnDuty.length,
+                lowStock: lowStockCountByDivision.kitchen,
+                toBuy: itemsToBuyCountByDivision.kitchen,
+              },
+            ] as const
+          ).map((space) => {
+            const Icon = space.icon;
+            const isActive = activeSpace === space.id;
+            return (
+              <button
+                key={space.id}
+                type="button"
+                onClick={() => setActiveSpace(space.id)}
+                className={`text-left glass-card p-5 transition cursor-pointer ${
+                  isActive
+                    ? 'ring-2 ring-[var(--accent-primary)]'
+                    : 'opacity-85 hover:opacity-100'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span
+                      className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
+                        isActive
+                          ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]'
+                          : 'solid-muted text-[var(--text-primary)]'
+                      }`}
+                    >
+                      <Icon className="w-5 h-5" />
+                    </span>
+                    <div className="min-w-0">
+                      <h2 className="section-title text-[var(--text-primary)]">{space.title}</h2>
+                      <p className="text-xs text-[var(--text-secondary)] truncate">
+                        {space.subtitle}
+                      </p>
+                    </div>
+                  </div>
+                  {isActive && (
+                    <span className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] text-[11px] font-extrabold">
+                      <Check className="w-3 h-3" /> Aktif
+                    </span>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 mt-4">
+                  <div className="solid-muted rounded-xl p-2.5">
+                    <p className="text-[11px] font-semibold text-[var(--text-secondary)]">
+                      Bertugas
+                    </p>
+                    <p className="text-lg font-extrabold tabular-nums text-[var(--text-primary)]">
+                      {space.onDutyCount}
+                    </p>
+                  </div>
+                  <div className="solid-muted rounded-xl p-2.5">
+                    <p className="text-[11px] font-semibold text-[var(--text-secondary)]">
+                      Stok Menipis
+                    </p>
+                    <p className="text-lg font-extrabold tabular-nums text-[var(--text-primary)]">
+                      {space.lowStock}
+                    </p>
+                  </div>
+                  <div className="solid-muted rounded-xl p-2.5">
+                    <p className="text-[11px] font-semibold text-[var(--text-secondary)]">
+                      Perlu Beli
+                    </p>
+                    <p className="text-lg font-extrabold tabular-nums text-[var(--text-primary)]">
+                      {space.toBuy}
+                    </p>
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 3 Kartu Beranda (Hanya untuk Divisi Aktif) */}
       <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {/* 1. Stok Menipis (Ring Gauge) */}
         {showStok && (
           <div className="glass-card p-5 flex flex-col justify-between gap-4">
             <div className="space-y-3.5">
               <div className="flex items-center justify-between">
-                <h2 className="section-title text-[var(--text-primary)]">Stok Menipis</h2>
+                <h2 className="section-title text-[var(--text-primary)]">
+                  Stok Menipis · {spaceLabel}
+                </h2>
                 <span className="w-8 h-8 rounded-xl solid-muted flex items-center justify-center">
                   <ClipboardCheck className="w-4 h-4 text-[var(--text-primary)]" />
                 </span>
               </div>
 
               <div className="flex items-center gap-4">
-                {/* Ring Gauge */}
                 <div className="relative w-22 h-22 shrink-0 flex items-center justify-center">
                   <svg className="w-22 h-22 -rotate-90" viewBox="0 0 84 84" aria-hidden="true">
                     <circle
@@ -223,36 +322,17 @@ export default function MarsHubPortalPage() {
                 </div>
 
                 <div className="min-w-0">
-                  <p className="kpi-value text-[var(--text-primary)]">{visibleLowStockCount}</p>
+                  <p className="kpi-value text-[var(--text-primary)]">{activeLowStockCount}</p>
                   <p className="label-text font-semibold text-[var(--text-secondary)]">
-                    dari {totalStockItems} item menipis
+                    dari {totalStockItems} item {spaceLabel} menipis
                   </p>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                {showStokBar && (
-                  <div className="solid-muted rounded-xl p-2.5">
-                    <p className="text-[var(--text-secondary)] font-semibold">Bar</p>
-                    <p className="font-extrabold text-[var(--text-primary)] tabular-nums mt-0.5">
-                      {lowStockCountByDivision.bar} menipis
-                    </p>
-                  </div>
-                )}
-                {showStokKitchen && (
-                  <div className="solid-muted rounded-xl p-2.5">
-                    <p className="text-[var(--text-secondary)] font-semibold">Kitchen</p>
-                    <p className="font-extrabold text-[var(--text-primary)] tabular-nums mt-0.5">
-                      {lowStockCountByDivision.kitchen} menipis
-                    </p>
-                  </div>
-                )}
-              </div>
-
-              {(visibleIncomingTransfers > 0 || visiblePendingCorrections > 0) && (
+              {(activeIncomingTransfers > 0 || activePendingCorrections > 0) && (
                 <p className="label-text text-[var(--text-secondary)]">
-                  {visibleIncomingTransfers} transfer masuk · {visiblePendingCorrections} koreksi
-                  menunggu ({getOpenPeriod(showStokBar ? 'bar' : 'kitchen').name})
+                  {activeIncomingTransfers} transfer masuk · {activePendingCorrections} koreksi
+                  menunggu ({getOpenPeriod(activeSpace).name})
                 </p>
               )}
             </div>
@@ -261,18 +341,20 @@ export default function MarsHubPortalPage() {
               href="/stok"
               className="w-full inline-flex items-center justify-between px-4 py-2.5 rounded-2xl bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] text-sm font-bold hover:opacity-95 transition"
             >
-              <span>Buka Stok</span>
+              <span>Buka Stok {spaceLabel}</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
         )}
 
-        {/* 2. Gudang & Belanja (Progress Tersegmen) */}
+        {/* 2. Gudang & Belanja (Progress Tersegmen, hanya divisi aktif) */}
         {showGudang && (
           <div className="glass-card p-5 flex flex-col justify-between gap-4">
             <div className="space-y-3.5">
               <div className="flex items-center justify-between">
-                <h2 className="section-title text-[var(--text-primary)]">Gudang &amp; Belanja</h2>
+                <h2 className="section-title text-[var(--text-primary)]">
+                  Gudang &amp; Belanja · {spaceLabel}
+                </h2>
                 <span className="w-8 h-8 rounded-xl solid-muted flex items-center justify-center">
                   <Warehouse className="w-4 h-4 text-[var(--text-primary)]" />
                 </span>
@@ -281,11 +363,10 @@ export default function MarsHubPortalPage() {
               <div>
                 <p className="kpi-value text-[var(--text-primary)]">{needBuyCount}</p>
                 <p className="label-text font-semibold text-[var(--text-secondary)]">
-                  item perlu dibeli · {warehouseLowCount} stok gudang menipis
+                  item {spaceLabel} perlu dibeli · {warehouseLowCount} stok gudang menipis
                 </p>
               </div>
 
-              {/* Segmented Progress Bar */}
               <div className="space-y-2">
                 <div
                   className="h-3.5 w-full rounded-full overflow-hidden flex gap-0.5 solid-muted p-0.5"
@@ -295,28 +376,24 @@ export default function MarsHubPortalPage() {
                     <div
                       style={{ width: `${segSafePct}%`, backgroundColor: 'var(--orbit-morning)' }}
                       className="h-full rounded-full"
-                      title={`Aman: ${warehouseSafeCount}`}
                     />
                   )}
                   {warehouseLowCount > 0 && (
                     <div
                       style={{ width: `${segLowPct}%`, backgroundColor: 'var(--accent-sage)' }}
                       className="h-full rounded-full"
-                      title={`Menipis: ${warehouseLowCount}`}
                     />
                   )}
                   {orderedCount > 0 && (
                     <div
                       style={{ width: `${segOrderedPct}%`, backgroundColor: '#928A63' }}
                       className="h-full rounded-full"
-                      title={`Dipesan: ${orderedCount}`}
                     />
                   )}
                   {needBuyCount > 0 && (
                     <div
                       style={{ width: `${segNeedBuyPct}%`, backgroundColor: 'var(--accent-gold)' }}
                       className="h-full rounded-full"
-                      title={`Perlu dibeli: ${needBuyCount}`}
                     />
                   )}
                 </div>
@@ -358,19 +435,19 @@ export default function MarsHubPortalPage() {
               href="/gudang"
               className="w-full inline-flex items-center justify-between px-4 py-2.5 rounded-2xl bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] text-sm font-bold hover:opacity-95 transition"
             >
-              <span>Buka Gudang</span>
+              <span>Buka Gudang {spaceLabel}</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
         )}
 
-        {/* 3. Siapa di Mars Sekarang (Bar & Kitchen) */}
+        {/* 3. Siapa di Mars Sekarang (Hanya Divisi Aktif) */}
         {showJadwal && (
           <div className="glass-card p-5 flex flex-col justify-between gap-4 md:col-span-2 lg:col-span-1">
             <div className="space-y-3.5">
               <div className="flex items-center justify-between">
                 <h2 className="section-title text-[var(--text-primary)]">
-                  Siapa di Mars Sekarang
+                  Siapa di Mars · {spaceLabel}
                 </h2>
                 <span className="w-8 h-8 rounded-xl solid-muted flex items-center justify-center">
                   <CalendarDays className="w-4 h-4 text-[var(--text-primary)]" />
@@ -378,85 +455,46 @@ export default function MarsHubPortalPage() {
               </div>
 
               <div>
-                <p className="kpi-value text-[var(--text-primary)]">
-                  {barOnDuty.length + kitchenOnDuty.length}
-                </p>
+                <p className="kpi-value text-[var(--text-primary)]">{activeOnDuty.length}</p>
                 <p className="label-text font-semibold text-[var(--text-secondary)]">
-                  staf sedang bertugas pukul {nowParts.timeStr} WIB
+                  staf {spaceLabel} bertugas pukul {nowParts.timeStr} WIB
                 </p>
               </div>
 
-              <div className="space-y-2.5">
-                {/* Bar */}
-                <div className="solid-muted rounded-2xl p-2.5">
-                  <p className="text-xs font-bold text-[var(--text-primary)] mb-1.5">
-                    Bar ({barOnDuty.length})
-                  </p>
-                  {barOnDuty.length > 0 ? (
-                    <div className="flex flex-wrap gap-1.5">
-                      {barOnDuty.map(({ staff, def }) => (
+              <div className="solid-muted rounded-2xl p-3">
+                <p className="text-xs font-bold text-[var(--text-primary)] mb-2">
+                  Tim {spaceLabel} Aktif ({activeOnDuty.length})
+                </p>
+                {activeOnDuty.length > 0 ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {activeOnDuty.map(({ staff, def }) => (
+                      <span
+                        key={staff.id}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full solid-surface text-xs font-semibold"
+                      >
                         <span
-                          key={staff.id}
-                          className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full solid-surface text-xs font-semibold"
+                          className="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-extrabold text-[#F4EFE5]"
+                          style={{ backgroundColor: staff.badgeColor || '#2F4948' }}
                         >
-                          <span
-                            className="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-extrabold text-[#F4EFE5]"
-                            style={{ backgroundColor: staff.badgeColor || '#2F4948' }}
-                          >
-                            {getInitials(staff.shortName)}
-                          </span>
-                          <span>{staff.shortName}</span>
-                          {def && (
-                            <span className="text-[10px] text-[var(--text-secondary)]">
-                              {def.code}
-                            </span>
-                          )}
+                          {getInitials(staff.shortName)}
                         </span>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-xs text-[var(--text-secondary)]">
-                      Belum ada staf aktif / jadwal draf
-                    </p>
-                  )}
-                </div>
-
-                {/* Kitchen */}
-                <div className="solid-muted rounded-2xl p-2.5">
-                  <p className="text-xs font-bold text-[var(--text-primary)] mb-1.5">
-                    Kitchen ({kitchenOnDuty.length})
+                        <span>{staff.shortName}</span>
+                        {def && (
+                          <span className="text-[10px] text-[var(--text-secondary)]">
+                            {def.code}
+                          </span>
+                        )}
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-[var(--text-secondary)]">
+                    Belum ada staf {spaceLabel} aktif / jadwal masih draf
                   </p>
-                  {kitchenOnDuty.length > 0 ? (
-                    <div className="flex flex-wrap gap-1.5">
-                      {kitchenOnDuty.map(({ staff, def }) => (
-                        <span
-                          key={staff.id}
-                          className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full solid-surface text-xs font-semibold"
-                        >
-                          <span
-                            className="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-extrabold text-[#F4EFE5]"
-                            style={{ backgroundColor: staff.badgeColor || '#606853' }}
-                          >
-                            {getInitials(staff.shortName)}
-                          </span>
-                          <span>{staff.shortName}</span>
-                          {def && (
-                            <span className="text-[10px] text-[var(--text-secondary)]">
-                              {def.code}
-                            </span>
-                          )}
-                        </span>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-xs text-[var(--text-secondary)]">
-                      Belum ada staf aktif / jadwal draf
-                    </p>
-                  )}
-                </div>
+                )}
               </div>
 
-              {currentUser.appRole !== 'admin' && (
+              {currentUser.appRole !== 'admin' && currentUser.division === activeSpace && (
                 <div className="solid-surface rounded-2xl px-3 py-2 text-xs flex items-center justify-between">
                   <div>
                     <span className="text-[var(--text-secondary)] font-semibold">
@@ -481,19 +519,18 @@ export default function MarsHubPortalPage() {
               href="/jadwal"
               className="w-full inline-flex items-center justify-between px-4 py-2.5 rounded-2xl bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] text-sm font-bold hover:opacity-95 transition"
             >
-              <span>Buka Jadwal</span>
+              <span>Buka Jadwal {spaceLabel}</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
         )}
       </section>
 
-      {/* 4. Orbit Hari Ini */}
+      {/* 4. Orbit Hari Ini (Hanya untuk Divisi Aktif) */}
       <section>
         {activeSch ? (
           <OrbitTimeline
-            division={activeDiv}
-            onDivisionChange={setActiveDiv}
+            division={activeSpace}
             dateStr={nowParts.dateStr}
             nowMinutes={nowMinutes}
             nowTimeStr={nowParts.timeStr.replace(':', '.')}
@@ -503,41 +540,14 @@ export default function MarsHubPortalPage() {
           />
         ) : (
           <div className="glass-card p-6 text-center space-y-3">
-            <div className="flex justify-center">
-              <div className="inline-flex rounded-full p-1 solid-muted">
-                <button
-                  type="button"
-                  onClick={() => setActiveDiv('bar')}
-                  className={`px-3.5 py-1 rounded-full text-xs font-bold transition cursor-pointer ${
-                    activeDiv === 'bar'
-                      ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]'
-                      : 'text-[var(--text-secondary)]'
-                  }`}
-                >
-                  Bar
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveDiv('kitchen')}
-                  className={`px-3.5 py-1 rounded-full text-xs font-bold transition cursor-pointer ${
-                    activeDiv === 'kitchen'
-                      ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]'
-                      : 'text-[var(--text-secondary)]'
-                  }`}
-                >
-                  Kitchen
-                </button>
-              </div>
-            </div>
             <p className="text-sm font-bold text-[var(--text-primary)]">
-              Jadwal minggu ini untuk divisi {activeDiv === 'bar' ? 'Bar' : 'Kitchen'} belum
-              diterbitkan.
+              Jadwal minggu ini untuk ruang {spaceLabel} belum diterbitkan.
             </p>
             <Link
               href="/jadwal"
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] text-xs font-bold"
             >
-              Buka Halaman Jadwal <ArrowRight className="w-3.5 h-3.5" />
+              Buka Jadwal {spaceLabel} <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
         )}
