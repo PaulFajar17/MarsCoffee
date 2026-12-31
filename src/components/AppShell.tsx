@@ -14,9 +14,7 @@ import {
   LayoutTemplate,
   LogIn,
   Menu,
-  Moon,
   Settings,
-  Sun,
   Users,
   UtensilsCrossed,
   Warehouse,
@@ -25,6 +23,7 @@ import {
 import { roleLabelId, useMarsStore } from '@/lib/mars-store';
 import { useHubStore } from '@/lib/hub-store';
 import { MarsFullLogo, MarsIconLogo } from '@/components/MarsLogo';
+import { ThemeSwitch } from '@/components/ThemeSwitch';
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -34,6 +33,7 @@ function getInitials(name: string): string {
 }
 
 const ROUTE_ORDER: Record<string, number> = {
+  '/login': -1,
   '/': 0,
   '/jadwal': 1,
   '/stok': 2,
@@ -54,7 +54,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     allAccounts,
     setCurrentUserId,
     theme,
-    toggleTheme,
     leaveRequests,
   } = useMarsStore();
   const {
@@ -78,24 +77,38 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const navLinkRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
   const [indicatorPos, setIndicatorPos] = useState({ y: 0, h: 42, visible: false });
 
-  // Directional page transition (forward from right, backward from left)
+  // Directional page transition (synchronous before paint for ALL route changes)
   const prevPathRef = useRef<string>(pathname);
-  const [pageAnimClass, setPageAnimClass] = useState<string>('animate-page-fade');
+  const pageContainerRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const prev = prevPathRef.current;
-    if (prev !== pathname) {
-      const prevIdx = ROUTE_ORDER[prev] ?? 0;
-      const nextIdx = ROUTE_ORDER[pathname] ?? 0;
-      if (nextIdx > prevIdx) {
-        setPageAnimClass('animate-page-forward');
-      } else if (nextIdx < prevIdx) {
-        setPageAnimClass('animate-page-backward');
-      } else {
-        setPageAnimClass('animate-page-fade');
+    const el = pageContainerRef.current;
+    if (prev !== pathname && el && typeof el.animate === 'function') {
+      const reduced =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!reduced) {
+        const prevIdx = ROUTE_ORDER[prev] ?? 0;
+        const nextIdx = ROUTE_ORDER[pathname] ?? 0;
+        const xOffset = nextIdx > prevIdx ? '22px' : nextIdx < prevIdx ? '-22px' : '0px';
+        const yOffset = nextIdx === prevIdx ? '8px' : '0px';
+        el.animate(
+          [
+            { opacity: 0, transform: `translate3d(${xOffset}, ${yOffset}, 0)` },
+            { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+          ],
+          { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' },
+        );
       }
       prevPathRef.current = pathname;
     }
+    const closeId = setTimeout(() => {
+      setBellOpen(false);
+      setAvatarOpen(false);
+      setMobileMenuOpen(false);
+    }, 0);
+    return () => clearTimeout(closeId);
   }, [pathname]);
 
   // Close dropdowns on outside click / touch or Escape key
@@ -144,7 +157,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [pathname, activeSpace]);
 
   if (pathname === '/login') {
-    return <main className="min-h-screen">{children}</main>;
+    return (
+      <main className="min-h-screen">
+        <div key={pathname} ref={pageContainerRef}>
+          {children}
+        </div>
+      </main>
+    );
   }
 
   // Semua notifikasi & lencana dipisahkan khusus untuk ruang aktif
@@ -553,23 +572,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       </div>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={toggleTheme}
-                      className="w-full min-h-[44px] flex items-center justify-between px-3 py-2 rounded-xl solid-muted text-xs font-bold mb-2.5 cursor-pointer hover:opacity-90 transition"
-                    >
-                      <span className="flex items-center gap-2">
-                        {theme === 'light' ? (
-                          <Moon className="w-3.5 h-3.5 text-[#1B3B38]" />
-                        ) : (
-                          <Sun className="w-3.5 h-3.5 text-[#E3C493]" />
-                        )}
-                        <span>{theme === 'light' ? 'Mode Gelap' : 'Mode Terang'}</span>
-                      </span>
-                      <span className="text-[11px] text-[var(--text-secondary)]">
-                        {theme === 'light' ? 'Terang' : 'Gelap'}
-                      </span>
-                    </button>
+                    <ThemeSwitch className="w-full min-h-[44px] px-3 py-2 rounded-xl solid-muted mb-2.5 hover:opacity-95 transition" />
 
                     <div className="mb-2.5">
                       <p className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--text-secondary)] px-1 mb-1">
@@ -749,7 +752,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         {/* Main Content with smooth directional page transition */}
         <main className="flex-1 px-3 sm:px-6 pt-4 pb-8 md:py-5 max-w-7xl w-full mx-auto">
-          <div key={pathname} className={pageAnimClass}>
+          <div key={pathname} ref={pageContainerRef}>
             {children}
           </div>
         </main>

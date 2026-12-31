@@ -155,6 +155,7 @@ export interface ScheduleIssue {
   code:
     | 'bar_open_shortage'
     | 'bar_close_shortage'
+    | 'bar_shift_shortage'
     | 'bar_weekend_shortage'
     | 'kitchen_morning_shortage'
     | 'kitchen_evening_shortage'

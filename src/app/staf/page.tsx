@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Lock, Pencil, Plus, Power, Save, Shield, UserPlus } from 'lucide-react';
+import { Lock, Pencil, Plus, Power, Save, Shield, Trash2, UserPlus } from 'lucide-react';
 import { AppRole, Division, ShiftCodeDef, StaffMember } from '@/types/shift';
 import { ModuleKey } from '@/types/hub';
 import { useMarsStore, roleLabelId } from '@/lib/mars-store';
@@ -29,6 +29,7 @@ export default function StafDanKodePage() {
     isPlanner,
     upsertStaff,
     toggleStaffActive,
+    deleteStaff,
     upsertShiftCode,
     updateDivisionRules,
   } = useMarsStore();
@@ -47,6 +48,11 @@ export default function StafDanKodePage() {
   const divFilter: Division = activeSpace;
   const [editingStaff, setEditingStaff] = useState<(Omit<StaffMember, 'id'> & { id?: string }) | null>(
     null,
+  );
+  const [deletingStaff, setDeletingStaff] = useState<StaffMember | null>(null);
+  const [quickName, setQuickName] = useState('');
+  const [quickPosition, setQuickPosition] = useState(
+    divFilter === 'bar' ? 'Barista' : 'Cook Helper',
   );
   const [editingCode, setEditingCode] = useState<ShiftCodeDef | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
@@ -77,6 +83,37 @@ export default function StafDanKodePage() {
     });
     setEditingStaff(null);
     setSavedNotice('Data staf berhasil disimpan (riwayat jadwal tetap terjaga).');
+  };
+
+  const handleQuickAddStaff = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = quickName.trim();
+    if (!trimmed) return;
+    upsertStaff({
+      fullName: trimmed,
+      shortName: trimmed.split(' ')[0],
+      division: divFilter,
+      position: quickPosition.trim() || (divFilter === 'bar' ? 'Barista' : 'Cook Helper'),
+      appRole: 'staf',
+      isLeader: false,
+      badgeColor: '#6A918A',
+      sortOrder: staffList.filter((s) => s.division === divFilter).length + 1,
+      isActive: true,
+      aliases: [trimmed.split(' ')[0]],
+    });
+    setQuickName('');
+    setSavedNotice(`Staf baru "${trimmed}" berhasil disimpan ke ruang ${divFilter === 'bar' ? 'Bar' : 'Kitchen'}.`);
+  };
+
+  const handleConfirmDeleteStaff = () => {
+    if (!deletingStaff) return;
+    const ok = deleteStaff(deletingStaff.id);
+    if (ok) {
+      setSavedNotice(`Staf "${deletingStaff.fullName}" berhasil dihapus.`);
+    } else {
+      setSavedNotice('Akun yang sedang aktif digunakan tidak dapat dihapus.');
+    }
+    setDeletingStaff(null);
   };
 
   const handleSaveCode = (e: React.FormEvent) => {
@@ -160,10 +197,48 @@ export default function StafDanKodePage() {
                 onClick={openNewStaff}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] text-xs font-bold cursor-pointer"
               >
-                <UserPlus className="w-4 h-4" /> Tambah Staf
+                <UserPlus className="w-4 h-4" /> Tambah Staf Lengkap
               </button>
             )}
           </div>
+
+          {canEditSelectedDiv && (
+            <form
+              onSubmit={handleQuickAddStaff}
+              className="solid-muted rounded-2xl p-3 flex flex-wrap items-end gap-2"
+            >
+              <div className="flex-1 min-w-[170px]">
+                <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1">
+                  Tambah Staf Cepat ({divFilter === 'bar' ? 'Bar' : 'Kitchen'})
+                </label>
+                <input
+                  value={quickName}
+                  onChange={(e) => setQuickName(e.target.value)}
+                  placeholder="Ketik nama lengkap staf baru..."
+                  className="w-full solid-surface rounded-xl px-3 py-2 text-xs sm:text-sm outline-none"
+                />
+              </div>
+              <div className="w-36">
+                <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1">
+                  Jabatan
+                </label>
+                <input
+                  value={quickPosition}
+                  onChange={(e) => setQuickPosition(e.target.value)}
+                  placeholder={divFilter === 'bar' ? 'Barista' : 'Cook Helper'}
+                  className="w-full solid-surface rounded-xl px-3 py-2 text-xs sm:text-sm outline-none"
+                />
+              </div>
+              {quickName.trim().length > 0 && (
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] text-xs font-extrabold cursor-pointer animate-dropdown"
+                >
+                  <Save className="w-3.5 h-3.5" /> Simpan
+                </button>
+              )}
+            </form>
+          )}
 
           <div className="overflow-x-auto">
             <table className="w-full text-sm border-collapse">
@@ -235,6 +310,19 @@ export default function StafDanKodePage() {
                           title={s.isActive ? 'Nonaktifkan staf' : 'Aktifkan kembali'}
                         >
                           <Power className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={s.id === currentUser.id}
+                          onClick={() => setDeletingStaff(s)}
+                          className="p-2 rounded-xl solid-muted hover:border-red-500 text-red-600 dark:text-red-400 disabled:opacity-35 cursor-pointer"
+                          title={
+                            s.id === currentUser.id
+                              ? 'Akun aktif tidak bisa dihapus'
+                              : 'Hapus staf'
+                          }
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </td>
                     )}
@@ -476,17 +564,17 @@ export default function StafDanKodePage() {
         </div>
       )}
 
-      {/* Modal Edit Staf */}
+      {/* Modal Edit / Tambah Staf */}
       {editingStaff && (
         <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
           <form
             onSubmit={handleSaveStaff}
-            className="glass-modal animate-dropdown w-full max-w-md p-5 space-y-4"
+            className="glass-modal animate-dropdown w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden p-5 gap-3"
           >
-            <h3 className="font-extrabold text-lg">
+            <h3 className="font-extrabold text-lg shrink-0">
               {editingStaff.id ? 'Ubah Data Staf' : 'Tambah Staf Baru'}
             </h3>
-            <div className="space-y-3">
+            <div className="space-y-3 overflow-y-auto flex-1 pr-1">
               <div>
                 <label className="block text-xs font-bold mb-1">Nama Lengkap</label>
                 <input
@@ -588,7 +676,7 @@ export default function StafDanKodePage() {
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex justify-end gap-2 pt-2 border-t border-[var(--border-solid)] shrink-0">
               <button
                 type="button"
                 onClick={() => setEditingStaff(null)}
@@ -598,12 +686,43 @@ export default function StafDanKodePage() {
               </button>
               <button
                 type="submit"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] text-xs font-bold cursor-pointer"
+                disabled={!editingStaff.fullName.trim()}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] text-xs font-bold disabled:opacity-45 cursor-pointer"
               >
                 <Save className="w-3.5 h-3.5" /> Simpan
               </button>
             </div>
           </form>
+        </div>
+      )}
+
+      {/* Modal Konfirmasi Hapus Staf */}
+      {deletingStaff && (
+        <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
+          <div className="glass-modal animate-dropdown w-full max-w-sm p-5 space-y-4">
+            <h3 className="font-extrabold text-lg text-[var(--text-primary)]">Hapus Staf?</h3>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Anda yakin ingin menghapus <strong>{deletingStaff.fullName}</strong> (
+              {deletingStaff.position}) dari daftar staf? Riwayat jadwal yang sudah terbit tetap
+              tersimpan.
+            </p>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setDeletingStaff(null)}
+                className="px-4 py-2 rounded-xl solid-surface text-xs font-bold cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDeleteStaff}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-600 text-white text-xs font-bold cursor-pointer hover:opacity-95"
+              >
+                <Trash2 className="w-3.5 h-3.5" /> Hapus Staf
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

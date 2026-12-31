@@ -78,6 +78,62 @@ describe('Mars Shift Rules & Scheduler', () => {
     }
   });
 
+  it('generates fair Bar schedules with >= 2 people per shift every day when new Bar staff is added (5 staff)', () => {
+    const fiveBarStaff = [
+      ...INITIAL_STAFF,
+      {
+        id: 'bar-baru',
+        fullName: 'Raka Pratama',
+        shortName: 'Raka',
+        division: 'bar' as const,
+        position: 'Barista',
+        appRole: 'staf' as const,
+        isLeader: false,
+        badgeColor: '#6A918A',
+        sortOrder: 5,
+        isActive: true,
+        aliases: ['Raka'],
+      },
+    ];
+    const barHistory = sampleSchedules
+      .filter((s) => s.division === 'bar')
+      .flatMap((s) => Object.values(s.assignments));
+
+    const recs = generateWeeklyRecommendations({
+      division: 'bar',
+      weekStart,
+      staffList: fiveBarStaff,
+      shiftCodes: INITIAL_SHIFT_CODES,
+      existingAssignments: {},
+      approvedLeaves: [],
+      history4Weeks: barHistory,
+      lastWeekAssignments: {},
+      lastWeekStart,
+      rules: INITIAL_RULES.bar,
+    });
+
+    const fairest = recs[0];
+    expect(fairest.isValid).toBe(true);
+    expect(fairest.hourSpread).toBeLessThanOrEqual(2);
+
+    // Pastikan setiap hari (Senin-Minggu) minimal 2 pagi dan 2 sore
+    for (let d = 0; d < 7; d++) {
+      const date = addDays(weekStart, d);
+      const dayAssignments = fiveBarStaff
+        .filter((s) => s.division === 'bar')
+        .map((s) => fairest.assignments[assignmentKey(s.id, date)])
+        .filter(Boolean);
+      const morningCount = dayAssignments.filter(
+        (a) => INITIAL_SHIFT_CODES[a.shiftCode]?.countsAsMorning,
+      ).length;
+      const eveningCount = dayAssignments.filter(
+        (a) => INITIAL_SHIFT_CODES[a.shiftCode]?.countsAsEvening,
+      ).length;
+      expect(morningCount).toBeGreaterThanOrEqual(2);
+      expect(eveningCount).toBeGreaterThanOrEqual(2);
+    }
+  });
+
   it('generates 3 valid recommendations for Kitchen with 2 pagi, 2 sore, and leader coverage', () => {
     const kitHistory = sampleSchedules
       .filter((s) => s.division === 'kitchen')

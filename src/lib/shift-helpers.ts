@@ -211,41 +211,38 @@ export function validateWeeklySchedule(params: {
     }
 
     if (division === 'bar') {
-      if (isWeekend) {
-        if (morningCount < 2 || eveningCount < 2) {
-          issues.push({
-            id: `bar-wknd-${date}`,
-            severity: 'error',
-            workDate: date,
-            code: 'bar_weekend_shortage',
-            message: `${dayName} Bar butuh min. 2 pagi & 2 sore (saat ini ${morningCount} pagi, ${eveningCount} sore).`,
-            solutions: [
-              'Ubah libur akhir pekan ke Senin–Kamis',
-              'Gunakan 1 shift Split agar masuk pagi dan sore sekaligus',
-            ],
-          });
-        }
-      } else {
-        if (openCount < 1) {
-          issues.push({
-            id: `bar-open-${date}`,
-            severity: 'error',
-            workDate: date,
-            code: 'bar_open_shortage',
-            message: `${dayName} Bar belum ada staf buka (EM/M/M9/Split).`,
-            solutions: ['Isi minimal 1 staf ke EM, M, atau Split'],
-          });
-        }
-        if (closeCount < 1) {
-          issues.push({
-            id: `bar-close-${date}`,
-            severity: 'error',
-            workDate: date,
-            code: 'bar_close_shortage',
-            message: `${dayName} Bar belum ada staf tutup (A/EV/Split).`,
-            solutions: ['Isi minimal 1 staf ke A, EV, atau Split'],
-          });
-        }
+      if (morningCount < 2 || eveningCount < 2) {
+        issues.push({
+          id: `bar-shift-${date}`,
+          severity: 'error',
+          workDate: date,
+          code: isWeekend ? 'bar_weekend_shortage' : 'bar_shift_shortage',
+          message: `${dayName} Bar butuh min. 2 orang per shift (2 pagi & 2 sore; saat ini ${morningCount} pagi, ${eveningCount} sore).`,
+          solutions: [
+            'Pastikan minimal 2 staf di shift pagi dan 2 staf di shift sore setiap hari',
+            'Gunakan 1 shift Split jika staf yang masuk kurang dari 4 orang',
+          ],
+        });
+      }
+      if (openCount < 1) {
+        issues.push({
+          id: `bar-open-${date}`,
+          severity: 'error',
+          workDate: date,
+          code: 'bar_open_shortage',
+          message: `${dayName} Bar belum ada staf buka (EM/M/M9/Split).`,
+          solutions: ['Isi minimal 1 staf ke EM, M, atau Split'],
+        });
+      }
+      if (closeCount < 1) {
+        issues.push({
+          id: `bar-close-${date}`,
+          severity: 'error',
+          workDate: date,
+          code: 'bar_close_shortage',
+          message: `${dayName} Bar belum ada staf tutup (A/EV/Split).`,
+          solutions: ['Isi minimal 1 staf ke A, EV, atau Split'],
+        });
       }
     } else {
       // Kitchen rules

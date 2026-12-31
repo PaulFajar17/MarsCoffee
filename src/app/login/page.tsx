@@ -2,14 +2,15 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { KeyRound, Moon, ShieldCheck, Sun, UserCheck } from 'lucide-react';
+import { KeyRound, ShieldCheck, UserCheck } from 'lucide-react';
 import { roleLabelId, useMarsStore } from '@/lib/mars-store';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/client';
 import { MarsFullLogo } from '@/components/MarsLogo';
+import { ThemeSwitch } from '@/components/ThemeSwitch';
 
 export default function LoginPage() {
   const router = useRouter();
-  const { allAccounts, setCurrentUserId, theme, toggleTheme } = useMarsStore();
+  const { allAccounts, setCurrentUserId } = useMarsStore();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
@@ -44,18 +45,9 @@ export default function LoginPage() {
     <div className="min-h-screen flex items-center justify-center p-4">
       <div className="w-full max-w-2xl space-y-5">
         <div className="glass-card p-6 sm:p-8 text-center relative">
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label="Ganti tema"
-            className="absolute top-4 right-4 w-9 h-9 rounded-full solid-surface flex items-center justify-center cursor-pointer hover:opacity-90 transition"
-          >
-            {theme === 'light' ? (
-              <Moon className="w-4 h-4 text-[var(--text-primary)]" />
-            ) : (
-              <Sun className="w-4 h-4 text-[var(--accent-gold)]" />
-            )}
-          </button>
+          <div className="sm:absolute sm:top-4 sm:right-4 flex justify-end mb-3 sm:mb-0">
+            <ThemeSwitch showLabel={false} />
+          </div>
 
           <div className="flex justify-center mb-3">
             <MarsFullLogo className="h-10 sm:h-12 w-auto" />

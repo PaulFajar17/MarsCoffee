@@ -104,6 +104,7 @@ interface MarsStoreContextValue extends PersistedState {
   }) => void;
   upsertStaff: (staff: Omit<StaffMember, 'id'> & { id?: string }) => void;
   toggleStaffActive: (staffId: string) => void;
+  deleteStaff: (staffId: string) => boolean;
   upsertShiftCode: (def: ShiftCodeDef) => void;
   updateDivisionRules: (division: Division, patch: Partial<DivisionRules>) => void;
   commitExcelImport: (params: {
@@ -834,6 +835,26 @@ export function MarsStoreProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
+  const deleteStaff = (staffId: string): boolean => {
+    if (staffId === state.currentUserId || staffId === ADMIN_ACCOUNT.id) {
+      return false;
+    }
+    setState((prev) => ({
+      ...prev,
+      staffList: prev.staffList.filter((s) => s.id !== staffId),
+      leaveRequests: prev.leaveRequests.filter((l) => l.staffId !== staffId),
+      schedules: prev.schedules.map((sch) => {
+        if (sch.status !== 'draft') return sch;
+        const nextAssignments = { ...sch.assignments };
+        for (const [k, a] of Object.entries(nextAssignments)) {
+          if (a.staffId === staffId) delete nextAssignments[k];
+        }
+        return { ...sch, assignments: nextAssignments };
+      }),
+    }));
+    return true;
+  };
+
   const upsertShiftCode = (def: ShiftCodeDef) => {
     const recalculated = {
       ...def,
@@ -969,6 +990,7 @@ export function MarsStoreProvider({ children }: { children: React.ReactNode }) {
     saveScheduleAsTemplate,
     upsertStaff,
     toggleStaffActive,
+    deleteStaff,
     upsertShiftCode,
     updateDivisionRules,
     commitExcelImport,

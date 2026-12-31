@@ -150,35 +150,78 @@ export default function MarsHubPortalPage() {
   const segOrderedPct = (orderedCount / segTotal) * 100;
   const segNeedBuyPct = (needBuyCount / segTotal) * 100;
 
+  const operationalWindow =
+    nowParts.hours >= 6 && nowParts.hours < 11
+      ? 'Sesi Pagi'
+      : nowParts.hours >= 11 && nowParts.hours < 17
+        ? 'Sesi Siang'
+        : nowParts.hours >= 17 && nowParts.hours < 23
+          ? 'Sesi Sore'
+          : 'Jam Tutup';
+
   return (
     <div className="space-y-5">
-      {/* Header Sambutan */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <MarsFullLogo className="h-7 sm:h-8 w-auto mb-2" />
-          <p className="label-text font-semibold text-[var(--text-secondary)]">
-            {formatDayFullId(nowParts.dateStr)}, {formatDateFullId(nowParts.dateStr)} ·{' '}
-            <span className="tabular-nums font-bold text-[var(--text-primary)]">
-              {nowParts.timeStr} WIB
-            </span>
-          </p>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--text-primary)] mt-0.5">
+      {/* Header Sambutan + Kartu Tanggal & Jam Live */}
+      <div className="glass-card p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div className="min-w-0">
+          <MarsFullLogo className="h-7 sm:h-8 w-auto mb-2.5" />
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--text-primary)]">
             Halo, {currentUser.shortName}
           </h1>
-          <p className="label-text text-[var(--text-secondary)] mt-0.5">
-            Ruang aktif: <strong className="text-[var(--text-primary)]">{spaceLabel}</strong> ·{' '}
-            {currentUser.position} ({roleLabelId(currentUser.appRole)})
-          </p>
+          <div className="flex flex-wrap items-center gap-2 mt-1.5">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] text-xs font-bold">
+              Ruang {spaceLabel}
+            </span>
+            <span className="label-text font-semibold text-[var(--text-secondary)]">
+              {currentUser.position} · {roleLabelId(currentUser.appRole)}
+            </span>
+            {currentUser.appRole === 'admin' && (
+              <Link
+                href="/staf?tab=akses"
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full solid-surface text-xs font-bold text-[var(--text-primary)] hover:opacity-90 transition"
+              >
+                <ShieldCheck className="w-3.5 h-3.5 text-[var(--accent-sage)]" /> Hak Akses
+              </Link>
+            )}
+          </div>
         </div>
 
-        {currentUser.appRole === 'admin' && (
-          <Link
-            href="/staf?tab=akses"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl solid-surface text-xs font-bold text-[var(--text-primary)] hover:opacity-90 transition"
-          >
-            <ShieldCheck className="w-4 h-4 text-[var(--accent-sage)]" /> Atur Hak Akses
-          </Link>
-        )}
+        {/* Widget Tanggal & Jam Live (tidak monoton teks polos) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 shrink-0">
+          <div className="solid-surface rounded-2xl px-3.5 py-2.5 flex items-center gap-3">
+            <span className="w-9 h-9 rounded-xl bg-[var(--accent-highlight)] text-[var(--text-primary)] flex items-center justify-center shrink-0">
+              <CalendarDays className="w-4 h-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--text-secondary)]">
+                {formatDayFullId(nowParts.dateStr)}
+              </p>
+              <p className="text-sm font-extrabold text-[var(--text-primary)] truncate">
+                {formatDateFullId(nowParts.dateStr)}
+              </p>
+            </div>
+          </div>
+
+          <div className="solid-surface rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <span className="w-9 h-9 rounded-xl bg-[var(--accent-highlight)] text-[var(--text-primary)] flex items-center justify-center shrink-0">
+                <Clock className="w-4 h-4" />
+              </span>
+              <div>
+                <div className="flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-[var(--accent-sage)] animate-pulse" />
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--text-secondary)]">
+                    {operationalWindow}
+                  </span>
+                </div>
+                <p className="text-lg font-extrabold tabular-nums text-[var(--text-primary)] leading-tight">
+                  {nowParts.timeStr}{' '}
+                  <span className="text-xs font-bold text-[var(--text-secondary)]">WIB</span>
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* PORTAL AWAL: 2 Kartu Besar BAR & KITCHEN */}
@@ -288,7 +331,8 @@ export default function MarsHubPortalPage() {
         </div>
       </section>
 
-      {/* 3 Kartu Beranda (Hanya untuk Divisi Aktif) */}
+      {/* 3 Kartu Beranda (Hanya untuk Divisi Aktif, animasi halus saat pindah ruang) */}
+      <div key={activeSpace} className="space-y-5 animate-page-fade">
       <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {/* 1. Stok Menipis (Ring Gauge) */}
         {showStok && (
@@ -567,6 +611,7 @@ export default function MarsHubPortalPage() {
           </div>
         )}
       </section>
+      </div>
     </div>
   );
 }

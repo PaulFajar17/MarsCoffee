@@ -22,6 +22,7 @@ import { formatDayFullId, getIsoWeekday, getWeekDates } from './timezone';
 export interface History4WeeksStats {
   splitCountByStaff: Record<string, number>;
   closingCountByStaff: Record<string, number>;
+  morningCountByStaff: Record<string, number>;
   lastSundayShiftByStaff: Record<string, ShiftCodeId>;
 }
 
@@ -33,11 +34,13 @@ export function computeHistory4WeeksStats(
 ): History4WeeksStats {
   const splitCountByStaff: Record<string, number> = {};
   const closingCountByStaff: Record<string, number> = {};
+  const morningCountByStaff: Record<string, number> = {};
   const lastSundayShiftByStaff: Record<string, ShiftCodeId> = {};
 
   for (const s of staffList) {
     splitCountByStaff[s.id] = 0;
     closingCountByStaff[s.id] = 0;
+    morningCountByStaff[s.id] = 0;
   }
 
   const lastWeekDates = getWeekDates(lastWeekStart);
@@ -52,12 +55,15 @@ export function computeHistory4WeeksStats(
     if (isShiftClosing(def)) {
       closingCountByStaff[a.staffId] = (closingCountByStaff[a.staffId] ?? 0) + 1;
     }
+    if (def.countsAsMorning) {
+      morningCountByStaff[a.staffId] = (morningCountByStaff[a.staffId] ?? 0) + 1;
+    }
     if (a.workDate === lastSundayDate) {
       lastSundayShiftByStaff[a.staffId] = a.shiftCode;
     }
   }
 
-  return { splitCountByStaff, closingCountByStaff, lastSundayShiftByStaff };
+  return { splitCountByStaff, closingCountByStaff, morningCountByStaff, lastSundayShiftByStaff };
 }
 
 interface BeamState {
@@ -65,6 +71,7 @@ interface BeamState {
   hoursByStaff: Record<string, number>;
   splitsByStaff: Record<string, number>;
   closingsByStaff: Record<string, number>;
+  morningsByStaff: Record<string, number>;
   prevShiftByStaff: Record<string, ShiftCodeId | undefined>;
   clopenings: number;
   shortages: number;
@@ -125,11 +132,12 @@ function getOffDayPlans(params: {
         const isoDay = getIsoWeekday(weekDates[d]);
         const c = dayOffCounts[d];
         if (division === 'bar') {
-          // Bar: utamakan libur Senin-Kamis (isoDay 1..4), hindari Sabtu-Minggu
-          if (isoDay >= 6 && c > 0) score -= 400 * c;
-          else if (isoDay === 5 && c > 0) score -= 120 * c;
-          else if (isoDay <= 4 && c === 1) score += 30;
-          if (c > 1) score -= 250 * (c - 1);
+          // Bar: sebar libur di hari kerja (Senin-Jumat), hindari Sabtu-Minggu & hindari >1 libur di hari sama
+          if (isoDay >= 6 && c > 0) score -= 500 * c;
+          else if (isoDay === 5 && c === 1) score -= activeStaff.length >= 5 ? 10 : 120;
+          else if (isoDay === 5 && c > 1) score -= 450 * c;
+          else if (isoDay <= 4 && c === 1) score += 35;
+          if (c > 1) score -= 450 * (c - 1);
         } else {
           // Kitchen: ideal 1 orang libur per hari
           if (c === 1) score += 25;
@@ -201,17 +209,15 @@ function getOffDayPlans(params: {
   return unique.length > 0 ? unique : [{}];
 }
 
-function getDailyNeeds(division: Division, isoDay: number): {
+function getDailyNeeds(division: Division): {
   minMorning: number;
   minEvening: number;
   minOpen: number;
   minClose: number;
 } {
   if (division === 'bar') {
-    if (isoDay >= 6) {
-      return { minMorning: 2, minEvening: 2, minOpen: 2, minClose: 2 };
-    }
-    return { minMorning: 0, minEvening: 0, minOpen: 1, minClose: 1 };
+    // Bar: minimal 2 orang per shift (2 pagi & 2 sore) setiap hari
+    return { minMorning: 2, minEvening: 2, minOpen: 1, minClose: 1 };
   }
   return { minMorning: 2, minEvening: 2, minOpen: 0, minClose: 0 };
 }
@@ -227,6 +233,7 @@ function generateDailyAssignmentOptions(params: {
   history: History4WeeksStats;
   lastWeekMap: Record<string, ShiftCodeId>;
   rules: DivisionRules;
+  remainingWorkDaysAfterToday: Record<string, number>;
 }): Array<{ map: Record<string, ShiftCodeId>; shortage: number }> {
   const {
     mode,
@@ -239,10 +246,10 @@ function generateDailyAssignmentOptions(params: {
     history,
     lastWeekMap,
     rules,
+    remainingWorkDaysAfterToday,
   } = params;
 
-  const isoDay = getIsoWeekday(date);
-  const needs = getDailyNeeds(division, isoDay);
+  const needs = getDailyNeeds(division);
 
   const activeWorkCodes = Object.values(shiftCodes).filter((c) => !c.isOff);
   const morningCodes = activeWorkCodes
@@ -338,21 +345,23 @@ function generateDailyAssignmentOptions(params: {
     if (oCount < needs.minOpen) shortage += needs.minOpen - oCount;
     if (cCount < needs.minClose) shortage += needs.minClose - cCount;
 
-    // Proyeksi jam spread
+    // Proyeksi jam akhir minggu (menggunakan sisa hari kerja * 8 jam)
     const projectedHours = Object.entries(state.hoursByStaff).map(([sid, hrs]) => {
       const code = map[sid];
-      return hrs + (code && shiftCodes[code] ? shiftCodes[code].totalHours : 0);
+      const todayHrs = code && shiftCodes[code] ? shiftCodes[code].totalHours : 0;
+      const remHrs = (remainingWorkDaysAfterToday[sid] ?? 0) * 8;
+      return hrs + todayHrs + remHrs;
     });
     const spread =
       projectedHours.length > 1
         ? Math.max(...projectedHours) - Math.min(...projectedHours)
         : 0;
 
-    let localScore = -shortage * 2000 - clopen * 800;
+    let localScore = -shortage * 2500 - clopen * 800;
     if (spread > rules.maxWeeklyHourDiff) {
-      localScore -= (spread - rules.maxWeeklyHourDiff) * 180;
+      localScore -= (spread - rules.maxWeeklyHourDiff) * 900;
     } else {
-      localScore -= spread * 25;
+      localScore -= spread * 40;
     }
 
     if (mode === 'fairest') {
@@ -408,13 +417,19 @@ function generateDailyAssignmentOptions(params: {
       }
     }
 
-    // 2. Tugaskan Pagi (pilih yang TIDAK kena clopening dulu)
+    // 2. Tugaskan Pagi (utamakan tanpa clopening, jam rendah, & riwayat pagi terendah agar adil)
     const remainingForMorning = pool
       .filter((s) => !assignedIds.has(s.id))
       .sort((a, b) => {
         const okA = canTakeCode(a.id, preferMorningCode) ? 0 : 1;
         const okB = canTakeCode(b.id, preferMorningCode) ? 0 : 1;
-        return okA - okB;
+        if (okA !== okB) return okA - okB;
+        const hA = state.hoursByStaff[a.id] ?? 0;
+        const hB = state.hoursByStaff[b.id] ?? 0;
+        if (hA !== hB) return hA - hB;
+        const mA = (history.morningCountByStaff[a.id] ?? 0) + (state.morningsByStaff[a.id] ?? 0);
+        const mB = (history.morningCountByStaff[b.id] ?? 0) + (state.morningsByStaff[b.id] ?? 0);
+        return mA - mB;
       });
 
     for (const s of remainingForMorning) {
@@ -427,10 +442,13 @@ function generateDailyAssignmentOptions(params: {
       mornLeft -= 1;
     }
 
-    // 3. Tugaskan Sore (utamakan yang riwayat closing-nya lebih rendah)
+    // 3. Tugaskan Sore (utamakan jam rendah & riwayat closing terendah agar adil)
     const remainingForEvening = pool
       .filter((s) => !assignedIds.has(s.id))
       .sort((a, b) => {
+        const hA = state.hoursByStaff[a.id] ?? 0;
+        const hB = state.hoursByStaff[b.id] ?? 0;
+        if (hA !== hB) return hA - hB;
         const cA = (history.closingCountByStaff[a.id] ?? 0) + (state.closingsByStaff[a.id] ?? 0);
         const cB = (history.closingCountByStaff[b.id] ?? 0) + (state.closingsByStaff[b.id] ?? 0);
         return cA - cB;
@@ -466,6 +484,8 @@ function generateDailyAssignmentOptions(params: {
   const splitOpts: ShiftCodeId[] = ['Split11', 'Split', 'Split9'];
 
   for (let rot = 0; rot < Math.max(1, openStaff.length); rot++) {
+    buildFromMix(0, 'M', 'A', midOpts[rot % midOpts.length], 'Split', rot);
+    buildFromMix(0, mornOpts[rot % mornOpts.length], 'A', 'Mid11', 'Split', rot);
     buildFromMix(0, mornOpts[rot % mornOpts.length], eveOpts[rot % eveOpts.length], midOpts[rot % midOpts.length], 'Split', rot);
     buildFromMix(1, 'M', 'A', 'Mid11', splitOpts[rot % splitOpts.length], rot);
     if (openStaff.length >= 2 && mode !== 'least_split') {
@@ -529,10 +549,12 @@ function solveForMode(params: {
     const initialHours: Record<string, number> = {};
     const initialSplits: Record<string, number> = {};
     const initialClosings: Record<string, number> = {};
+    const initialMornings: Record<string, number> = {};
     for (const s of activeStaff) {
       initialHours[s.id] = 0;
       initialSplits[s.id] = 0;
       initialClosings[s.id] = 0;
+      initialMornings[s.id] = 0;
     }
 
     let beam: BeamState[] = [
@@ -541,6 +563,7 @@ function solveForMode(params: {
         hoursByStaff: initialHours,
         splitsByStaff: initialSplits,
         closingsByStaff: initialClosings,
+        morningsByStaff: initialMornings,
         prevShiftByStaff: { ...history.lastSundayShiftByStaff },
         clopenings: 0,
         shortages: 0,
@@ -577,6 +600,18 @@ function solveForMode(params: {
           }
         }
 
+        const remainingWorkDaysAfterToday: Record<string, number> = {};
+        for (const s of activeStaff) {
+          let rem = 0;
+          for (let fd = d + 1; fd < 7; fd++) {
+            const fDate = weekDates[fd];
+            const fLocked = lockedAssignments[assignmentKey(s.id, fDate)];
+            const isWorkingFuture = fLocked ? fLocked.shiftCode !== 'O' : offMap[s.id] !== fd;
+            if (isWorkingFuture) rem += 1;
+          }
+          remainingWorkDaysAfterToday[s.id] = rem;
+        }
+
         const dailyOptions = generateDailyAssignmentOptions({
           mode,
           division,
@@ -588,6 +623,7 @@ function solveForMode(params: {
           history,
           lastWeekMap,
           rules,
+          remainingWorkDaysAfterToday,
         });
 
         for (const optEntry of dailyOptions) {
@@ -596,6 +632,7 @@ function solveForMode(params: {
           const nextHours = { ...state.hoursByStaff };
           const nextSplits = { ...state.splitsByStaff };
           const nextClosings = { ...state.closingsByStaff };
+          const nextMornings = { ...state.morningsByStaff };
           const nextPrev = { ...state.prevShiftByStaff };
           let clopenings = state.clopenings;
           const shortages = state.shortages + optEntry.shortage;
@@ -607,6 +644,7 @@ function solveForMode(params: {
               nextHours[lw.staff.id] += def.totalHours;
               if (def.isSplit) nextSplits[lw.staff.id] += 1;
               if (isShiftClosing(def)) nextClosings[lw.staff.id] += 1;
+              if (def.countsAsMorning) nextMornings[lw.staff.id] += 1;
               if (
                 isClopening(
                   state.prevShiftByStaff[lw.staff.id]
@@ -634,6 +672,7 @@ function solveForMode(params: {
               nextHours[s.id] += def.totalHours;
               if (def.isSplit) nextSplits[s.id] += 1;
               if (isShiftClosing(def)) nextClosings[s.id] += 1;
+              if (def.countsAsMorning) nextMornings[s.id] += 1;
               if (
                 isClopening(
                   state.prevShiftByStaff[s.id] ? shiftCodes[state.prevShiftByStaff[s.id]!] : undefined,
@@ -658,12 +697,14 @@ function solveForMode(params: {
             }
           }
 
-          // Skor beam kumulatif
-          const hrsArr = Object.values(nextHours);
+          // Skor beam kumulatif (pakai proyeksi akhir minggu agar hari libur mid-week tidak memicu Split/EV tak perlu)
+          const hrsArr = activeStaff.map(
+            (s) => nextHours[s.id] + (remainingWorkDaysAfterToday[s.id] ?? 0) * 8,
+          );
           const spread = hrsArr.length > 1 ? Math.max(...hrsArr) - Math.min(...hrsArr) : 0;
           const totalSplits = Object.values(nextSplits).reduce((a, b) => a + b, 0);
 
-          // Varians beban Split + Tutup 4 minggu
+          // Varians beban Split + Tutup + Pagi 4 minggu agar seadil mungkin
           const combined4w = activeStaff.map(
             (s) =>
               (history.splitCountByStaff[s.id] ?? 0) +
@@ -674,17 +715,27 @@ function solveForMode(params: {
           const loadVariance =
             combined4w.length > 1 ? Math.max(...combined4w) - Math.min(...combined4w) : 0;
 
+          const mornArr = activeStaff.map(
+            (s) => (history.morningCountByStaff[s.id] ?? 0) + nextMornings[s.id],
+          );
+          const morningSpread = mornArr.length > 1 ? Math.max(...mornArr) - Math.min(...mornArr) : 0;
+
+          const closeArr = activeStaff.map(
+            (s) => (history.closingCountByStaff[s.id] ?? 0) + nextClosings[s.id],
+          );
+          const closingSpread = closeArr.length > 1 ? Math.max(...closeArr) - Math.min(...closeArr) : 0;
+
           let score = -shortages * 10000 - clopenings * 1200;
           if (spread > rules.maxWeeklyHourDiff) {
-            score -= (spread - rules.maxWeeklyHourDiff) * 350;
+            score -= (spread - rules.maxWeeklyHourDiff) * 1200;
           } else {
-            score -= spread * 35;
+            score -= spread * 55;
           }
 
           if (mode === 'fairest') {
-            score -= loadVariance * 60 + totalSplits * 25;
+            score -= loadVariance * 60 + (morningSpread + closingSpread) * 45 + totalSplits * 25;
           } else if (mode === 'least_split') {
-            score -= totalSplits * 400 + loadVariance * 25;
+            score -= totalSplits * 400 + loadVariance * 25 + (morningSpread + closingSpread) * 20;
           } else {
             score += simMatches * 140 - totalSplits * 20 - loadVariance * 20;
           }
@@ -694,6 +745,7 @@ function solveForMode(params: {
             hoursByStaff: nextHours,
             splitsByStaff: nextSplits,
             closingsByStaff: nextClosings,
+            morningsByStaff: nextMornings,
             prevShiftByStaff: nextPrev,
             clopenings,
             shortages,
